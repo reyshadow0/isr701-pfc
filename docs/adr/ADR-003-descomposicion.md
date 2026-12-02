@@ -1,7 +1,7 @@
 # ADR-003: Descomposición en microservicios
 
 - **Estado:** Aceptado
-- **Fecha:** 1 de diciembre de 2026
+- **Fecha:** 1 de diciembre de 2026 (actualizado el 2 de diciembre: HU-07 y caída de Usuarios)
 - **Autores:** Dariem Benites (Arquitecto)
 - **Relacionado con:** ADR-001 (estilo de arquitectura), ADR-004 (comunicación), issue #29
 
@@ -56,9 +56,9 @@ Opción 4. Cinco servicios, cada uno dueño de un área del proceso y de sus dat
 | Servicio | Área de negocio | Actor principal | Datos que le pertenecen | Historias de usuario |
 |---|---|---|---|---|
 | Usuarios (`auth-service`) | Identidad y roles | Todos | Cuentas, roles, contraseñas cifradas | Todas (RNF-06) |
-| Solicitudes y documentos (`resource-service`) | Trámite de la solicitud | Estudiante, director | Solicitud, estado, PDF (en MinIO), porcentaje de URKUND | HU-01, HU-02, HU-03, HU-04, HU-05, HU-10, HU-12 |
-| Cronograma | Programación de la predefensa | Coordinador | Fecha, sala y tribunal | HU-06, HU-07 |
-| Evaluación y actas | Calificación | Tribunal, coordinador | Notas por criterio, nota final, acta y firmas | HU-08, HU-09 |
+| Solicitudes y documentos (`resource-service`) | Trámite de la solicitud | Estudiante, director | Solicitud, estado, PDF (en MinIO), porcentaje de URKUND | HU-01, HU-02, HU-03, HU-04, HU-05, HU-10, HU-12; apoyo en HU-07 (descarga del PDF) |
+| Cronograma | Programación de la predefensa | Coordinador | Fecha, sala y tribunal | HU-06 |
+| Evaluación y actas | Calificación | Tribunal, coordinador | Notas por criterio, nota final, acta y firmas | HU-07, HU-08, HU-09 |
 | Notificaciones (`notification-service`) | Avisos | Todos | Avisos y su estado de envío | HU-11 |
 
 - **La prueba de concepto de E2 implementa tres:** Usuarios como `auth-service`, Solicitudes y documentos como
@@ -80,6 +80,11 @@ Opción 4. Cinco servicios, cada uno dueño de un área del proceso y de sus dat
 - No hay `JOIN` entre servicios. El reporte del periodo (HU-12) sale de Solicitudes, con la fecha de cada
   predefensa que recibe por `FechaAsignada`. Puede ir unos segundos atrasado (PA/EL).
 - Hay más bases que levantar y respaldar: cinco en el diseño y tres en la prueba de concepto.
-- Si se cae Usuarios, nadie puede iniciar sesión, pero los tokens ya emitidos siguen sirviendo hasta que vencen (1 h).
+- Si se cae Usuarios, nadie puede iniciar sesión. El gateway también le pregunta por cada token
+  (`auth_request` a `GET /auth/validate`), así que tampoco pasan las peticiones con un token que todavía no vence.
+  Es un punto único de falla de la prueba de concepto; cómo se mitiga va en la sección de resiliencia.
+- HU-07 (el tribunal consulta sus expedientes) queda en Evaluación y actas, que sabe qué tribunal califica cada
+  expediente porque consume `FechaAsignada` (`GET /expedientes-asignados` en el C4 nivel 3). La descarga del PDF la
+  atiende Solicitudes y documentos, dueño de los archivos.
 - Si se cae Solicitudes, Evaluación no abre la rúbrica, y el tribunal califica en papel y registra después (ADR-001).
 - Si se cae Notificaciones, los eventos esperan en la cola y ningún otro servicio se detiene.
