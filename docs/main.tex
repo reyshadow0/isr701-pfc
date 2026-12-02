@@ -1,12 +1,13 @@
 \documentclass[11pt,a4paper]{article}
 
 % Datos de la entrega
-\newcommand{\codigoactividad}{TA-PFC-E1}
-\newcommand{\nombreactividad}{Proyecto Fin de Curso, entrega 1: definición, requisitos y arquitectura base del sistema distribuido}
+\newcommand{\codigoactividad}{TA-PFC-E2}
+\newcommand{\nombreactividad}{Proyecto Fin de Curso, entrega 2: arquitectura de microservicios, contrato del API y contenerización}
 \newcommand{\nombreproyecto}{Sistema de gestión de documentos de pre-sustentaciones de trabajos de titulación}
 \newcommand{\integrantes}{Benites Pérez Dariem Alberto \\ Castro Coello Mario Sebastián \\ Cedeño Intriago Jilmar Jesús \\ Pozo Castillo Steven Fernando}
 \newcommand{\repositorio}{https://github.com/reyshadow0/isr701-pfc}
-\newcommand{\fechaentrega}{22 de noviembre de 2026}
+\newcommand{\fechaentrega}{6 de diciembre de 2026}
+\newcommand{\versiondoc}{2.0}
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -48,43 +49,32 @@
 }
 \renewcommand{\lstlistingname}{Código}
 
+% Lenguajes para los listados de la entrega 2 (contratos OpenAPI y Dockerfiles)
+\lstdefinelanguage{yaml}{
+  keywords={true,false,null},
+  sensitive=false,
+  comment=[l]{\#},
+  morestring=[b]', morestring=[b]"
+}
+\lstdefinelanguage{docker}{
+  keywords={FROM,AS,RUN,CMD,ENTRYPOINT,COPY,ADD,ENV,ARG,WORKDIR,EXPOSE,USER,HEALTHCHECK,LABEL,VOLUME},
+  sensitive=true,
+  comment=[l]{\#},
+  morestring=[b]', morestring=[b]"
+}
+\lstdefinelanguage{nginx}{
+  keywords={server,location,listen,proxy_pass,upstream,limit_req,limit_req_zone,limit_req_status,auth_request,log_format,access_log,resolver,return},
+  sensitive=true,
+  comment=[l]{\#},
+  morestring=[b]', morestring=[b]"
+}
+
 \hypersetup{pdftitle={\codigoactividad: \nombreproyecto}}
 
 \begin{document}
 
-\begin{titlepage}
-  \centering
-  {\large\bfseries UNIVERSIDAD TÉCNICA ESTATAL DE QUEVEDO\par}
-  \vspace{0.3cm}
-  {Facultad de Ciencias de la Computación\par}
-  {Carrera de Software\par}
-  \vspace{2cm}
-  {\large Aplicaciones Distribuidas (ISR-701)\par}
-  \vspace{1.2cm}
-  {\Large\bfseries \nombreproyecto\par}
-  \vspace{0.6cm}
-  {\large \codigoactividad: \nombreactividad\par}
-  \vfill
-  \begin{tabular}{@{}ll@{}}
-    \toprule
-    \textbf{Integrante} & \textbf{Rol} \\
-    \midrule
-    Benites Pérez Dariem Alberto   & Arquitecto \\
-    Castro Coello Mario Sebastián  & Líder de Desarrollo \\
-    Cedeño Intriago Jilmar Jesús   & Responsable de Calidad \\
-    Pozo Castillo Steven Fernando  & Responsable de Documentación \\
-    \bottomrule
-  \end{tabular}
-  \par\vspace{1cm}
-  \begin{tabular}{@{}rl@{}}
-    \textbf{Docente:}          & Gleiston Cicerón Guerrero Ulloa, PhD \\
-    \textbf{Nivel / paralelo:} & Séptimo nivel / B \\
-    \textbf{Periodo:}          & SPA 2026--2027 \\
-    \textbf{Fecha de entrega:} & \fechaentrega \\
-  \end{tabular}
-  \par\vspace{1cm}
-  {\small Repositorio: \url{\repositorio}\par}
-\end{titlepage}
+% La portada está en su propio archivo (la actualiza el Responsable de Documentación)
+\input{secciones/00-portada}
 
 \tableofcontents
 \newpage
@@ -102,6 +92,24 @@
 \input{secciones/11-riesgos}
 \input{secciones/12-plan-proyecto}
 \input{secciones/13-esqueleto}
+
+% ----------------------------------------------------------------------------
+% Entrega 2: microservicios, contrato del API y contenerización.
+% Cada sección se incluye solo si su archivo ya existe en el repositorio, para
+% que el documento compile mientras cada integrante sube su parte.
+% ----------------------------------------------------------------------------
+\InputIfFileExists{secciones/16-registro-cambios.tex}{}{}
+\InputIfFileExists{secciones/17-fundamento-teorico.tex}{}{}
+\InputIfFileExists{secciones/18-arquitectura-microservicios.tex}{}{}
+\InputIfFileExists{secciones/19-api-gateway.tex}{}{}
+\InputIfFileExists{secciones/20-contrato-api.tex}{}{}
+\InputIfFileExists{secciones/21-comunicacion-asincronica.tex}{}{}
+\InputIfFileExists{secciones/22-seguridad-servicios.tex}{}{}
+\InputIfFileExists{secciones/23-contenerizacion.tex}{}{}
+\InputIfFileExists{secciones/24-resiliencia.tex}{}{}
+\InputIfFileExists{secciones/25-pruebas.tex}{}{}
+\InputIfFileExists{secciones/26-trazabilidad.tex}{}{}
+\InputIfFileExists{secciones/27-cap-pacelc-riesgos-servicios.tex}{}{}
 \input{secciones/14-aportes}
 \input{secciones/15-declaracion-ia}
 
