@@ -1,0 +1,36 @@
+server:
+  port: 8001
+
+spring:
+  application:
+    name: auth-service
+  # Los datos de conexión llegan por variables de entorno (archivo .env, nunca en el repositorio)
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/usuarios}
+    username: ${DB_USUARIO:usuarios}
+    password: ${DB_CONTRASENA}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  jwt:
+    emisor: auth-service
+    duracion: PT1H
+  renovacion:
+    duracion: PT8H
+  coordinador:
+    nombre: ${COORDINADOR_NOMBRE:Coordinación de Titulación}
+    correo: ${COORDINADOR_CORREO:}
+    contrasena: ${COORDINADOR_CONTRASENA:}
