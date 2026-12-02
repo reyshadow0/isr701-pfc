@@ -1,0 +1,111 @@
+\section{Arquitectura de microservicios}
+\label{sec:microservicios}
+
+Esta sección parte del diagrama de contenedores de la entrega 1 (figura~\ref{fig:c4-n2}). Explica con qué criterio se dividió el sistema, qué datos son de cada servicio y cómo un servicio usa los datos de otro. La decisión completa está en el ADR-003. Al final, el C4 nivel 3 muestra los componentes de cada servicio (sección~\ref{sec:c4-n3}).
+
+\subsection{Descomposición por áreas de negocio}
+\label{sec:descomposicion}
+
+Cortamos el sistema por las áreas del proceso de pre-sustentación, no por capas técnicas. Usamos tres criterios:
+\begin{itemize}
+  \item cada área la mueve un actor distinto;
+  \item cada área es dueña de datos que nadie más modifica;
+  \item un servicio caído no debe detener a los otros (RNF-02). Usuarios es la excepción en la prueba de concepto: el gateway le pregunta por cada token, así que, si cae, no pasan las peticiones que llevan token (ADR-003).
+\end{itemize}
+La tabla~\ref{tab:servicios-e2} muestra el resultado.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{2.3cm} @{}}
+  \caption{Servicios del sistema, área de negocio y datos de cada uno.}
+  \label{tab:servicios-e2} \\
+  \toprule
+  \textbf{Servicio} & \textbf{Área de negocio} & \textbf{Actor principal} & \textbf{Datos que le pertenecen} & \textbf{Historias de usuario} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Servicio} & \textbf{Área de negocio} & \textbf{Actor principal} & \textbf{Datos que le pertenecen} & \textbf{Historias de usuario} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Usuarios (\texttt{auth-\allowbreak service}) & Identidad y roles & Todos & Cuentas, roles y contraseñas cifradas & Todas, por RNF-06 \\
+  Solicitudes y documentos (\texttt{resource-\allowbreak service}) & Trámite de la solicitud & Estudiante y director & Solicitud, estado, PDF (en MinIO) y porcentaje de URKUND & HU-01 a HU-05, HU-10 y HU-12; apoyo en HU-07 \\
+  Cronograma & Programación de la predefensa & Coordinador & Fecha, sala y tribunal & HU-06 \\
+  Evaluación y actas & Calificación & Tribunal y coordinador & Notas por criterio, nota final, acta y firmas & HU-07 a HU-09 \\
+  Notificaciones (\texttt{notification-\allowbreak service}) & Avisos & Todos & Avisos y su estado de envío & HU-11 \\
+\end{xltabular}
+
+Hubo que decidir el lugar de tres cosas. Las dos primeras salen de los riesgos de la entrega 1:
+\begin{itemize}
+  \item Los PDF y la solicitud quedan en el mismo servicio. Una entrega se confirma solo cuando el PDF quedó guardado, y eso tiene que pasar junto con el cambio de estado (riesgo R01).
+  \item Las notas y el acta también quedan juntas. El acta sale de las notas confirmadas (riesgo R02).
+  \item La consulta del tribunal (HU-07) queda en Evaluación y actas, que sabe qué tribunal califica cada expediente porque recibe \texttt{FechaAsignada}. El PDF lo sigue entregando Solicitudes y documentos, que es dueño de los archivos.
+\end{itemize}
+
+La prueba de concepto de esta entrega implementa tres de los cinco servicios, con los nombres de la guía de práctica: \texttt{auth-service}, \texttt{resource-service} y \texttt{notification-service}. Cronograma y Evaluación y actas siguen en el diseño y se implementan en las entregas siguientes.
+
+\subsection{Una base de datos por servicio}
+\label{sec:bd-por-servicio}
+
+Cada servicio tiene su propia base PostgreSQL, con su propio usuario y contraseña, y ningún servicio se conecta a la base de otro. En la prueba de concepto son tres: \texttt{bd-usuarios}, \texttt{bd-solicitudes} y \texttt{bd-notificaciones}, cada una en su contenedor y con su volumen (sección~\ref{sec:contenerizacion}).
+
+\textbf{¿Por qué cada microservicio debe tener su propia base de datos?} Si dos servicios comparten tablas, quedan atados: un cambio en la tabla de solicitudes para el estudiante puede romper la consulta de Evaluación, y los dos tienen que desplegarse juntos. El patrón \emph{Database per Service} resuelve tres problemas:
+\begin{itemize}
+  \item cada equipo cambia su esquema sin pedir permiso a los demás;
+  \item una base caída afecta solo a su servicio;
+  \item cada dato puede seguir su propia política de consistencia (PC/EC para las notas y PA/EL para los avisos, sección~\ref{sec:cap-pacelc}).
+\end{itemize}
+El costo es que ya no hay \texttt{JOIN} entre servicios ni una transacción que cubra a dos de ellos.
+
+\subsection{Cómo se usan los datos de otro servicio}
+\label{sec:datos-otro-servicio}
+
+Hay tres formas, según qué tan exacto tiene que ser el dato:
+
+\begin{enumerate}
+  \item \textbf{Lo que viaja en el token.} El JWT que emite \texttt{auth-service} lleva el id y el rol del usuario. \texttt{resource-service} lee el rol del token y no le pregunta a Usuarios en cada solicitud.
+  \item \textbf{Consulta al dueño, cuando el dato tiene que ser exacto.} Evaluación y actas le pide a Solicitudes y documentos el porcentaje de URKUND por gRPC antes de abrir la rúbrica (ADR-002). No guarda una copia, porque una copia atrasada podría dejar calificar con un porcentaje equivocado.
+  \item \textbf{Copia local por eventos, cuando se acepta un retraso.} Cuando cambia el estado de una solicitud, \texttt{resource-service} publica \texttt{EstadoCambiado}. \texttt{notification-service} guarda lo que necesita para el aviso: el id de la solicitud, el estado nuevo y el destinatario. El esquema del evento está en la sección~\ref{sec:asincronica}.
+\end{enumerate}
+
+\subsection{C4 nivel 3: componentes}
+\label{sec:c4-n3}
+
+El C4 nivel 3 (figura~\ref{fig:c4-n3}) abre cada contenedor del nivel 2: el API Gateway y los cinco microservicios. No empieza de cero. Es el diagrama de componentes que el grupo CLQR hizo sobre este mismo proyecto en la actividad formativa FORM-TL-02 (repositorio \url{https://github.com/reyshadow0/isr701-form-tl-02}), actualizado para esta entrega. Los tres servicios de la prueba de concepto llevan una estrella ($\star$) y el nombre de su contenedor. El archivo editable es \nolinkurl{docs/diagramas/c4-nivel3-componentes.drawio}; el PDF y el PNG están en la misma carpeta y se pueden ampliar para leer los rótulos.
+
+\begin{figure}[p]
+  \centering
+  \IfFileExists{diagramas/c4-nivel3-componentes.pdf}{%
+    \includegraphics[angle=90,width=\textwidth,height=0.9\textheight,keepaspectratio]{c4-nivel3-componentes.pdf}}{%
+    \fbox{Falta \texttt{docs/diagramas/c4-nivel3-componentes.pdf}}}
+  \caption{C4 nivel 3: componentes del sistema. Línea continua: síncrona; línea punteada: asíncrona; línea azul sin rótulo: llamada dentro del mismo servicio. $\star$: servicio de la prueba de concepto.}
+  \label{fig:c4-n3}
+\end{figure}
+
+La tabla~\ref{tab:cambios-c4-n3} resume qué cambió frente al diagrama de FORM-TL-02 y por qué. Cronograma, Evaluación y actas, la consulta por gRPC, la tabla \emph{outbox}, los eventos por RabbitMQ, MinIO y los avisos en vivo quedan como estaban.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{3.7cm} @{}}
+  \caption{Cambios del C4 nivel 3 frente al de FORM-TL-02.}
+  \label{tab:cambios-c4-n3} \\
+  \toprule
+  \textbf{Elemento} & \textbf{En FORM-TL-02} & \textbf{En la entrega 2} & \textbf{Por qué} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Elemento} & \textbf{En FORM-TL-02} & \textbf{En la entrega 2} & \textbf{Por qué} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  API Gateway & Spring Cloud Gateway & Nginx en el puerto 8080 & La guía de práctica pide Nginx \\
+  Validación del JWT & Un filtro del gateway verificaba la firma con la clave pública & Nginx pregunta a \texttt{auth-\allowbreak service} con \texttt{auth\_request} (\texttt{GET /auth/validate}); responde 401 sin JWT válido & El Nginx libre no trae verificación de JWT (solo NGINX Plus) \\
+  Rutas sin token & Solo \texttt{/auth/login} & Login, registro y renovación del token & Hacen falta para crear la cuenta y renovar la sesión \\
+  Límite de solicitudes & 10 por segundo por usuario, con contadores en Redis & 100 por minuto por IP con \texttt{limit\_req}; responde 429 & Lo pide la guía; Redis deja de hacer falta \\
+  Registro & Contadores del limitador en Redis & Registro de accesos de Nginx: fecha, método, ruta, IP y código & La guía pide registrar cada petición \\
+  Rutas & \texttt{/api/usuarios}, \texttt{/api/solicitudes}, \texttt{/api/avisos} & \texttt{/api/auth/*}, \texttt{/api/resources/*}, \texttt{/api/notifications/*} hacia los puertos 8001, 8002 y 8003 & Nombres de la guía de práctica \\
+  Usuarios & Login y publicador de claves & Registro, login, renovación, validación y JWKS; el JWT vence en 1 h & Lo necesitan el gateway y los otros servicios \\
+  Solicitudes y documentos & El gateway verificaba el JWT por él & Pide la clave pública a Usuarios al arrancar y verifica el JWT; operaciones sobre \texttt{/resources} y cambio de estado & Defensa en profundidad: no confía solo en el gateway \\
+  Notificaciones & \texttt{/avisos} & \texttt{/notifications} (crear, listar y marcar leído) & Nombres de la guía de práctica \\
+\end{xltabular}
+
+
+\clearpage
