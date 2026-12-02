@@ -1,0 +1,11 @@
+\subsection{ADR-003: descomposición en microservicios}
+
+\textbf{Decisión.} Cinco servicios, uno por área de negocio: Usuarios (identidad y roles), Solicitudes y documentos (trámite de la solicitud), Cronograma (fecha, sala y tribunal), Evaluación y actas (calificación) y Notificaciones (avisos). Cada uno tiene su propia base PostgreSQL y ningún servicio se conecta a la base de otro. La prueba de concepto de esta entrega implementa tres: Usuarios como \texttt{auth-service}, Solicitudes y documentos como \texttt{resource-service} y Notificaciones como \texttt{notification-service}.
+
+\textbf{Por qué.} Cada área la mueve un actor distinto y cambia por razones distintas. Los datos piden consistencia distinta: las notas y el porcentaje de URKUND tienen que ser exactos, y los avisos pueden tardar (sección~\ref{sec:cap-pacelc}). Y las partes no pueden caer juntas (RNF-02).
+
+\textbf{Opciones descartadas.} Una base compartida con un esquema por servicio, porque acopla los servicios y, si la base cae, cae todo. Tres servicios grandes, porque una falla del cronograma bloquearía la calificación. Servicios más finos (documentos aparte, actas aparte, reportes aparte), porque la entrega del PDF y el cambio de estado tienen que confirmarse juntos (riesgo R01), igual que las notas y el acta (riesgo R02).
+
+\textbf{Consecuencias.} No hay consultas con \texttt{JOIN} entre servicios: el reporte del periodo usa copias que llegan por eventos y puede ir unos segundos atrasado. Hay más bases que levantar y respaldar.
+
+El registro completo está en \nolinkurl{docs/adr/ADR-003-descomposicion.md}.
