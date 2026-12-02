@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:usuarios;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+app:
+  jwt:
+    emisor: auth-service
+    duracion: PT1H
+  renovacion:
+    duracion: PT8H
+  coordinador:
+    nombre: Coordinación de prueba
+    correo: coordinador@prueba.local
+    contrasena: clave-de-prueba-123
