@@ -1,0 +1,208 @@
+openapi: 3.0.3
+info:
+  title: notification-service (Notificaciones)
+  version: 2.0.0
+  description: |
+    Servicio de Notificaciones del Sistema de gestión de pre-sustentaciones (PFC, grupo BCCP, entrega 2).
+    Guarda los avisos de cada usuario. Los crea de dos formas: cuando consume el evento EstadoCambiado
+    de RabbitMQ (intercambio presus.eventos) y cuando el coordinador lo pide con POST /notifications.
+    Verifica el JWT con la clave pública de auth-service.
+
+    Todas las respuestas usan el mismo formato: status, data, message y timestamp.
+    Desde fuera se llama a través del gateway: http://localhost:8080/api/notifications/...
+servers:
+  - url: http://localhost:8003
+    description: Directo al contenedor (solo dentro de la red de Docker)
+tags:
+  - name: Avisos
+security:
+  - bearerAuth: []
+paths:
+  /notifications:
+    get:
+      tags: [Avisos]
+      summary: Lista los avisos del usuario del token
+      operationId: listarAvisos
+      parameters:
+        - name: leido
+          in: query
+          required: false
+          description: Filtra por avisos leídos (true) o sin leer (false)
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Lista (puede estar vacía)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Aviso'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+    post:
+      tags: [Avisos]
+      summary: Crea un aviso para un usuario
+      description: Solo el rol COORDINADOR. Los avisos de cambio de estado no pasan por aquí; llegan por el evento EstadoCambiado.
+      operationId: crearAviso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvisoEntrada'
+            example:
+              destinatarioId: 12
+              mensaje: La predefensa del jueves pasa a la sala 3.
+      responses:
+        '201':
+          description: Aviso creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Aviso'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /notifications/{id}/leido:
+    put:
+      tags: [Avisos]
+      summary: Marca un aviso como leído
+      description: Solo el destinatario del aviso.
+      operationId: marcarLeido
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Aviso marcado como leído
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Aviso'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe un aviso con ese id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    DatosInvalidos:
+      description: Faltan datos o tienen un formato incorrecto
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    NoAutorizado:
+      description: Sin token, o con un token vencido o alterado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    SinPermiso:
+      description: El rol del token no permite la operación, o el aviso es de otro usuario
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+  schemas:
+    Respuesta:
+      type: object
+      required: [status, data, message, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [success]
+        data:
+          type: object
+          nullable: true
+        message:
+          type: string
+          example: Operación realizada
+        timestamp:
+          type: string
+          format: date-time
+    RespuestaError:
+      type: object
+      required: [status, data, message, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        data:
+          type: object
+          nullable: true
+          example: null
+        message:
+          type: string
+          example: Aviso no encontrado
+        timestamp:
+          type: string
+          format: date-time
+    Aviso:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        destinatarioId:
+          type: integer
+          format: int64
+        solicitudId:
+          type: integer
+          format: int64
+          nullable: true
+          description: Solo en los avisos que vienen de EstadoCambiado
+        mensaje:
+          type: string
+        origen:
+          type: string
+          enum: [EVENTO, MANUAL]
+        leido:
+          type: boolean
+        creadoEn:
+          type: string
+          format: date-time
+    AvisoEntrada:
+      type: object
+      required: [destinatarioId, mensaje]
+      properties:
+        destinatarioId:
+          type: integer
+          format: int64
+        mensaje:
+          type: string
+          maxLength: 500
