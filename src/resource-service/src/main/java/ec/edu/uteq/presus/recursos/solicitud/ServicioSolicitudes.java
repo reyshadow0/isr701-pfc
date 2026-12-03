@@ -53,9 +53,12 @@ public class ServicioSolicitudes {
         return s;
     }
 
+    /** Guarda la solicitud y deja EstadoCambiado en el outbox (sin estado anterior), en la misma transacción. */
     @Transactional
     public Solicitud crear(UsuarioActual usuario, String titulo, String tutor) {
-        return solicitudes.save(new Solicitud(titulo.trim(), tutor.trim(), usuario.id()));
+        Solicitud s = solicitudes.save(new Solicitud(titulo.trim(), tutor.trim(), usuario.id()));
+        dejarEnOutbox(s, null, null);
+        return s;
     }
 
     /** El estudiante dueño cambia título y tutor; el director registra el porcentaje de URKUND. */
@@ -112,12 +115,16 @@ public class ServicioSolicitudes {
             throw new ErrorNegocio(HttpStatus.BAD_REQUEST, "Para OBSERVADA hace falta la observación");
         }
         s.cambiarEstado(nuevo, observacion);
+        dejarEnOutbox(s, anterior, observacion);
+        return s;
+    }
 
+    private void dejarEnOutbox(Solicitud s, Estado anterior, String observacion) {
         EstadoCambiado evento = new EstadoCambiado(UUID.randomUUID(), EstadoCambiado.TIPO, 1, Instant.now(),
-                s.getId(), s.getEstudianteId(), anterior.name(), nuevo.name(), observacion);
+                s.getId(), s.getEstudianteId(), anterior == null ? null : anterior.name(), s.getEstado().name(),
+                observacion);
         outbox.save(new EventoPendiente(evento.eventoId(), EstadoCambiado.TIPO, EstadoCambiado.CLAVE_ENRUTAMIENTO,
                 aJson(evento)));
-        return s;
     }
 
     private Solicitud buscar(Long id) {
