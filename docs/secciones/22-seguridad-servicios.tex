@@ -1,0 +1,120 @@
+\section{Seguridad entre servicios}
+\label{sec:seguridad}
+
+Esta sección explica quién emite el token, quién lo verifica, cómo se renueva y dónde quedan los secretos. \cite{deAlmeida2022} revisa los mecanismos de autenticación y autorización que se proponen para microservicios; entre ellos están los tokens firmados, que permiten a cada servicio comprobar quién llama sin consultar a un servidor central en cada petición. \cite{Venkauskas2023} propone un método de control de acceso basado en tokens para microservicios. Nosotros usamos JSON Web Token (JWT)~\cite{Jones2015} firmado con RS256: lo firma solo \texttt{auth-\allowbreak service}, con su clave privada, y los demás lo comprueban con la clave pública.
+
+\subsection{Emisión del token}
+\label{sec:seguridad-emision}
+
+El token lo emite solo \texttt{auth-\allowbreak service}, en \texttt{POST /auth/login}:
+\begin{enumerate}
+  \item recibe el correo y la contraseña;
+  \item compara la contraseña con el hash guardado en su base (BCrypt; la contraseña nunca se guarda en claro);
+  \item si coinciden, firma un JWT con RS256 y lo devuelve junto con un token de renovación (sección~\ref{sec:seguridad-renovacion}).
+\end{enumerate}
+
+La tabla~\ref{tab:claims} muestra lo que lleva el token. Los nombres \texttt{iss}, \texttt{sub}, \texttt{iat}, \texttt{exp} y \texttt{jti} son los del estándar~\cite{Jones2015}; \texttt{rol} es nuestro.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}p{7.4cm} @{}}
+  \caption{Datos (\emph{claims}) del JWT que emite \texttt{auth-service}.}
+  \label{tab:claims} \\
+  \toprule
+  \textbf{Claim} & \textbf{Valor} & \textbf{Para qué sirve} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Claim} & \textbf{Valor} & \textbf{Para qué sirve} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \texttt{iss} & \texttt{auth-service} & El servicio que recibe el token rechaza los que no emitió \texttt{auth-service} \\
+  \texttt{sub} & Id del usuario & \texttt{resource-service} sabe de quién es cada solicitud sin consultar a Usuarios \\
+  \texttt{rol} & \texttt{ESTUDIANTE}, \texttt{DIRECTOR}, \texttt{COORDINADOR}, \texttt{TRIBUNAL} o \texttt{DOCENTE} & Cada servicio decide qué puede hacer el usuario (por ejemplo, solo el coordinador cambia el estado de una solicitud) \\
+  \texttt{iat} & Hora de emisión & Sirve para revisar el registro de accesos \\
+  \texttt{exp} & \texttt{iat} + 3600 s (1 hora) & Pasada esa hora, el token deja de servir \\
+  \texttt{jti} & Identificador único del token & Distingue dos tokens del mismo usuario en el registro \\
+\end{xltabular}
+
+Dos decisiones más:
+\begin{itemize}
+  \item \textbf{Registro.} \texttt{POST /auth/register} crea siempre una cuenta con rol \texttt{ESTUDIANTE}. Nadie puede registrarse como coordinador. La cuenta del coordinador se crea al arrancar el servicio, con el correo y la contraseña que vienen del archivo \texttt{.env}.
+  \item \textbf{Par de claves.} \texttt{auth-\allowbreak service} genera el par RSA en memoria al arrancar. La clave privada no sale del servicio ni se guarda en un archivo. La pública se publica en \texttt{GET /.well-known/jwks.json} con un identificador (\texttt{kid}). La consecuencia: si el servicio se reinicia, cambia el par de claves y los tokens anteriores dejan de servir, así que los usuarios tienen que iniciar sesión de nuevo. En la prueba de concepto lo aceptamos. Algo parecido pasa mientras \texttt{auth-\allowbreak service} está caído: el gateway no tiene a quién preguntar y rechaza todas las peticiones con token, aunque el token no haya vencido. Es un punto único de falla; su mitigación va en la sección de resiliencia. En producción, la clave privada vendría de un secreto de Docker y se rotaría con un \texttt{kid} nuevo, publicando las dos claves públicas mientras dure el cambio.
+\end{itemize}
+
+\subsection{Verificación del token}
+\label{sec:seguridad-verificacion}
+
+El token se revisa dos veces: en el API Gateway y en el servicio que recibe la petición (tabla~\ref{tab:verificacion}).
+
+\begin{enumerate}
+  \item \textbf{En el gateway.} El Nginx libre no verifica JWT por sí solo. Antes de pasar la petición, hace una subpetición con \texttt{auth\_request} a \texttt{GET /auth/validate} de \texttt{auth-\allowbreak service}, que revisa la firma y el vencimiento. Si la respuesta es 200, Nginx deja pasar la petición; si es 401, responde 401 al cliente y la petición no llega al servicio. Las únicas rutas que no piden token son el login, el registro y la renovación.
+  \item \textbf{En el servicio.} \texttt{resource-\allowbreak service} y \texttt{notification-\allowbreak service} descargan la clave pública desde el JWKS de Usuarios y verifican la firma, el emisor y el vencimiento con Spring Security (servidor de recursos OAuth~2.0). Después revisan el rol: si el usuario no tiene permiso, responden 403.
+\end{enumerate}
+
+\textbf{¿Por qué dos veces?} El gateway corta temprano las peticiones sin token, y los servicios no tienen que repetir ese trabajo para el tráfico basura. Pero un servicio no debe confiar solo en que la petición pasó por el gateway: si alguien llega a la red interna, podría llamar a \texttt{resource-service} directamente. La segunda revisión cuesta poco, porque la clave pública se descarga una vez y la verificación se hace en memoria, sin llamar a Usuarios.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{2.9cm} @{}}
+  \caption{Qué se revisa del token, dónde y qué se responde si falla.}
+  \label{tab:verificacion} \\
+  \toprule
+  \textbf{Revisión} & \textbf{Dónde} & \textbf{Cómo} & \textbf{Si falla} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Revisión} & \textbf{Dónde} & \textbf{Cómo} & \textbf{Si falla} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Hay token & Nginx & Encabezado \texttt{Authorization: Bearer} & 401 \\
+  Firma y vencimiento & \texttt{auth-service} (para Nginx) y cada servicio & Clave pública RSA; \texttt{exp} mayor que la hora actual & 401 \\
+  Emisor & Cada servicio & \texttt{iss} igual a \texttt{auth-service} & 401 \\
+  Rol & Cada servicio & \texttt{rol} permitido para la operación & 403 \\
+  Dueño del recurso & \texttt{resource-service} & Un estudiante solo ve sus solicitudes (\texttt{sub} igual a \texttt{estudianteId}) & 403 \\
+\end{xltabular}
+
+\subsection{Renovación del token}
+\label{sec:seguridad-renovacion}
+
+Un JWT no se puede anular antes de que venza: el servicio que lo recibe solo revisa la firma y la hora. Por eso el token de acceso dura poco (1 hora). Si alguien lo roba, le sirve como mucho esa hora. Para que el usuario no tenga que escribir su contraseña cada hora, el login entrega también un \textbf{token de renovación}:
+\begin{itemize}
+  \item es un valor aleatorio, no un JWT, y vence en 8 horas (una jornada de trabajo);
+  \item \texttt{auth-\allowbreak service} guarda solo su hash en la base de Usuarios, igual que con las contraseñas;
+  \item con \texttt{POST /auth/refresh} el cliente lo cambia por un token de acceso nuevo y un token de renovación nuevo, y el anterior queda anulado (rotación);
+  \item si alguien presenta un token de renovación que ya fue usado, \texttt{auth-\allowbreak service} anula todos los tokens de renovación de ese usuario, porque dos personas tienen el mismo token, y una de ellas lo robó.
+\end{itemize}
+El token de renovación sí se puede anular, porque vive en la base de Usuarios. Así se mantiene la ventaja del JWT (los servicios no consultan a Usuarios en cada petición) sin dejar una sesión robada abierta todo el día.
+
+\subsection{Manejo de secretos}
+\label{sec:seguridad-secretos}
+
+Ningún secreto está en el repositorio. Los secretos van en un archivo \texttt{.env} que está en \texttt{.gitignore}; el repositorio solo trae \texttt{.env.example}, con los nombres de las variables y valores de ejemplo. \texttt{docker compose} lee el \texttt{.env} y pasa cada valor como variable de entorno al contenedor que lo necesita; los archivos \texttt{application.yml} solo nombran la variable. La tabla~\ref{tab:secretos} lista los secretos de la prueba de concepto.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{5.6cm} @{}}
+  \caption{Secretos de la prueba de concepto y dónde se usan.}
+  \label{tab:secretos} \\
+  \toprule
+  \textbf{Secreto} & \textbf{Quién lo usa} & \textbf{Dónde vive} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Secreto} & \textbf{Quién lo usa} & \textbf{Dónde vive} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Contraseña de cada base (tres, distintas) & Cada servicio y su PostgreSQL & \texttt{.env} \\
+  Usuario y contraseña de RabbitMQ & \texttt{resource-service} y \texttt{notification-service} & \texttt{.env} \\
+  Correo y contraseña inicial del coordinador & \texttt{auth-service}, al arrancar & \texttt{.env}; se cambia después del primer inicio de sesión \\
+  Clave privada RSA & \texttt{auth-service} & Solo en memoria; nunca en un archivo \\
+  Hash de contraseñas y de tokens de renovación & \texttt{auth-service} & Base de Usuarios \\
+\end{xltabular}
+
+Otras medidas:
+\begin{itemize}
+  \item \textbf{Solo el gateway está expuesto.} Nginx es el único contenedor que publica un puerto (8080). Las bases y RabbitMQ solo están en la red interna de Docker, así que desde fuera no se puede llegar a ellos.
+  \item \textbf{Eventos.} \texttt{EstadoCambiado} viaja por RabbitMQ sin token. Lo protege el usuario y la contraseña del broker, que solo conocen los dos servicios. En producción habría un usuario por servicio: uno que solo publica y otro que solo consume.
+  \item \textbf{HTTPS.} En la prueba de concepto todo va por HTTP dentro de una sola máquina. En producción, Nginx terminaría TLS, porque el token viaja en cada petición y sin cifrado se podría copiar.
+  \item \textbf{Revisión antes de entregar.} La prueba P-21 del plan de pruebas busca contraseñas y claves en el repositorio y en su historial. Solo pueden aparecer en \texttt{.env.example}, con valores de ejemplo.
+\end{itemize}
