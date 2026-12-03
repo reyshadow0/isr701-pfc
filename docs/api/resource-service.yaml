@@ -1,0 +1,341 @@
+openapi: 3.0.3
+info:
+  title: resource-service (Solicitudes y documentos)
+  version: 2.0.0
+  description: |
+    Servicio de Solicitudes y documentos del Sistema de gestión de pre-sustentaciones (PFC, grupo BCCP, entrega 2).
+    El recurso principal es la solicitud de pre-sustentación. Verifica el JWT con la clave pública de auth-service
+    y revisa el rol del usuario. Cuando cambia el estado de una solicitud, publica el evento EstadoCambiado
+    en RabbitMQ (intercambio presus.eventos).
+
+    Todas las respuestas usan el mismo formato: status, data, message y timestamp.
+    Desde fuera se llama a través del gateway: http://localhost:8080/api/resources/...
+servers:
+  - url: http://localhost:8002
+    description: Directo al contenedor (solo dentro de la red de Docker)
+tags:
+  - name: Solicitudes
+security:
+  - bearerAuth: []
+paths:
+  /resources:
+    get:
+      tags: [Solicitudes]
+      summary: Lista las solicitudes
+      description: El estudiante ve solo las suyas; director, coordinador, tribunal y docente ven todas.
+      operationId: listarSolicitudes
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Estado'
+      responses:
+        '200':
+          description: Lista (puede estar vacía)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Solicitud'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+    post:
+      tags: [Solicitudes]
+      summary: Registra una solicitud de pre-sustentación
+      description: Solo el rol ESTUDIANTE. La solicitud queda en estado REGISTRADA y a nombre del usuario del token.
+      operationId: crearSolicitud
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudEntrada'
+            example:
+              titulo: Sistema de reservas de laboratorios
+              tutor: Ing. Juan Pérez
+      responses:
+        '201':
+          description: Solicitud creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Solicitud'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+  /resources/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdSolicitud'
+    get:
+      tags: [Solicitudes]
+      summary: Consulta una solicitud
+      operationId: obtenerSolicitud
+      responses:
+        '200':
+          description: La solicitud
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Solicitud'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoExiste'
+    put:
+      tags: [Solicitudes]
+      summary: Actualiza los datos de una solicitud
+      description: |
+        El estudiante dueño cambia título y tutor mientras la solicitud está REGISTRADA u OBSERVADA.
+        El director registra el porcentaje de URKUND. El estado no se cambia aquí, sino con PATCH /resources/{id}/estado.
+      operationId: actualizarSolicitud
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudActualizacion'
+      responses:
+        '200':
+          description: Solicitud actualizada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Solicitud'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoExiste'
+    delete:
+      tags: [Solicitudes]
+      summary: Elimina una solicitud
+      description: Solo el estudiante dueño, y solo mientras está REGISTRADA.
+      operationId: eliminarSolicitud
+      responses:
+        '200':
+          description: Solicitud eliminada (data es null)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Respuesta'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoExiste'
+        '409':
+          $ref: '#/components/responses/EstadoNoPermite'
+  /resources/{id}/estado:
+    parameters:
+      - $ref: '#/components/parameters/IdSolicitud'
+    patch:
+      tags: [Solicitudes]
+      summary: Cambia el estado de una solicitud y publica EstadoCambiado
+      description: |
+        Solo el rol COORDINADOR. Cambios permitidos: REGISTRADA → EN_REVISION; EN_REVISION → APROBADA u OBSERVADA;
+        OBSERVADA → EN_REVISION. Después de guardar, publica EstadoCambiado en RabbitMQ.
+      operationId: cambiarEstado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+            example:
+              estado: EN_REVISION
+      responses:
+        '200':
+          description: Estado cambiado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Solicitud'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoExiste'
+        '409':
+          $ref: '#/components/responses/EstadoNoPermite'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdSolicitud:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+  responses:
+    DatosInvalidos:
+      description: Faltan datos o tienen un formato incorrecto
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    NoAutorizado:
+      description: Sin token, o con un token vencido o alterado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    SinPermiso:
+      description: El rol del token no permite la operación, o la solicitud es de otro estudiante
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    NoExiste:
+      description: No existe una solicitud con ese id
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    EstadoNoPermite:
+      description: El estado actual de la solicitud no permite la operación
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+  schemas:
+    Respuesta:
+      type: object
+      required: [status, data, message, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [success]
+        data:
+          type: object
+          nullable: true
+        message:
+          type: string
+          example: Operación realizada
+        timestamp:
+          type: string
+          format: date-time
+    RespuestaError:
+      type: object
+      required: [status, data, message, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        data:
+          type: object
+          nullable: true
+          example: null
+        message:
+          type: string
+          example: Solicitud no encontrada
+        timestamp:
+          type: string
+          format: date-time
+    Estado:
+      type: string
+      enum: [REGISTRADA, EN_REVISION, APROBADA, OBSERVADA]
+    Solicitud:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        titulo:
+          type: string
+        tutor:
+          type: string
+        estudianteId:
+          type: integer
+          format: int64
+          description: Id del estudiante (claim sub del JWT)
+        estado:
+          $ref: '#/components/schemas/Estado'
+        porcentajeUrkund:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+          nullable: true
+        creadaEn:
+          type: string
+          format: date-time
+        actualizadaEn:
+          type: string
+          format: date-time
+    SolicitudEntrada:
+      type: object
+      required: [titulo, tutor]
+      properties:
+        titulo:
+          type: string
+          maxLength: 250
+        tutor:
+          type: string
+          maxLength: 120
+    SolicitudActualizacion:
+      type: object
+      properties:
+        titulo:
+          type: string
+          maxLength: 250
+        tutor:
+          type: string
+          maxLength: 120
+        porcentajeUrkund:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+    CambioEstado:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          $ref: '#/components/schemas/Estado'
+        observacion:
+          type: string
+          description: Motivo, cuando el estado nuevo es OBSERVADA

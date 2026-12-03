@@ -1,0 +1,817 @@
+openapi: 3.0.3
+info:
+  title: 'Sistema de gestión de pre-sustentaciones: API por el gateway'
+  version: 2.0.0
+  description: |
+    Contrato de la API tal como la ve el cliente a través del API Gateway (Nginx, puerto 8080).
+    El gateway quita el prefijo /api y envía cada ruta a su servicio:
+    /api/auth/* a auth-service:8001, /api/resources/* a resource-service:8002 y
+    /api/notifications/* a notification-service:8003.
+
+    Todas las rutas piden JWT (Authorization: Bearer) menos login, registro y renovación.
+    El gateway responde 401 sin JWT válido, 429 si una IP pasa de 100 solicitudes por minuto,
+    y 502 o 503 si el servicio de la ruta está caído.
+
+    El contrato completo de cada servicio está en docs/api/.
+servers:
+- url: http://localhost:8080/api
+  description: API Gateway (Nginx)
+tags:
+- name: Autenticación
+  description: auth-service (Usuarios)
+- name: Solicitudes
+  description: resource-service (Solicitudes y documentos)
+- name: Avisos
+  description: notification-service (Notificaciones)
+security:
+- bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags:
+      - Autenticación
+      summary: Crea una cuenta de estudiante
+      description: La cuenta siempre se crea con rol ESTUDIANTE. La del coordinador se crea al arrancar, con los
+        datos del archivo .env.
+      operationId: registrar
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroEntrada'
+            example:
+              nombre: Ana Torres
+              correo: ana.torres@uteq.edu.ec
+              contrasena: ejemplo-Segura-123
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Usuario'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '409':
+          description: Ya existe una cuenta con ese correo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /auth/login:
+    post:
+      tags:
+      - Autenticación
+      summary: Inicia sesión y entrega el JWT
+      operationId: iniciarSesion
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginEntrada'
+      responses:
+        '200':
+          description: Credenciales correctas
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Tokens'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          description: Correo o contraseña incorrectos; no se entrega token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /auth/refresh:
+    post:
+      tags:
+      - Autenticación
+      summary: Cambia el token de renovación por un JWT nuevo
+      description: |
+        Entrega un JWT nuevo y un token de renovación nuevo; el anterior queda anulado (rotación).
+        Si se presenta un token de renovación ya usado, se anulan todos los del usuario.
+      operationId: renovarToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenovarEntrada'
+      responses:
+        '200':
+          description: Tokens nuevos
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Tokens'
+        '401':
+          description: Token de renovación vencido, anulado o desconocido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /auth/validate:
+    get:
+      tags:
+      - Autenticación
+      summary: Dice si el JWT es válido (lo usa Nginx con auth_request)
+      operationId: validarToken
+      responses:
+        '200':
+          description: Token válido
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Identidad'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /resources:
+    get:
+      tags:
+      - Solicitudes
+      summary: Lista las solicitudes
+      description: El estudiante ve solo las suyas; director, coordinador, tribunal y docente ven todas.
+      operationId: listarSolicitudes
+      parameters:
+      - name: estado
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Estado'
+      responses:
+        '200':
+          description: Lista (puede estar vacía)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Solicitud'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+    post:
+      tags:
+      - Solicitudes
+      summary: Registra una solicitud de pre-sustentación
+      description: Solo el rol ESTUDIANTE. La solicitud queda en estado REGISTRADA y a nombre del usuario del token.
+      operationId: crearSolicitud
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudEntrada'
+            example:
+              titulo: Sistema de reservas de laboratorios
+              tutor: Ing. Juan Pérez
+      responses:
+        '201':
+          description: Solicitud creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Solicitud'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /resources/{id}:
+    parameters:
+    - $ref: '#/components/parameters/IdSolicitud'
+    get:
+      tags:
+      - Solicitudes
+      summary: Consulta una solicitud
+      operationId: obtenerSolicitud
+      responses:
+        '200':
+          description: La solicitud
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Solicitud'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoExiste'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+    put:
+      tags:
+      - Solicitudes
+      summary: Actualiza los datos de una solicitud
+      description: |
+        El estudiante dueño cambia título y tutor mientras la solicitud está REGISTRADA u OBSERVADA.
+        El director registra el porcentaje de URKUND. El estado no se cambia aquí, sino con PATCH /resources/{id}/estado.
+      operationId: actualizarSolicitud
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudActualizacion'
+      responses:
+        '200':
+          description: Solicitud actualizada
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Solicitud'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoExiste'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+    delete:
+      tags:
+      - Solicitudes
+      summary: Elimina una solicitud
+      description: Solo el estudiante dueño, y solo mientras está REGISTRADA.
+      operationId: eliminarSolicitud
+      responses:
+        '200':
+          description: Solicitud eliminada (data es null)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Respuesta'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoExiste'
+        '409':
+          $ref: '#/components/responses/EstadoNoPermite'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /resources/{id}/estado:
+    parameters:
+    - $ref: '#/components/parameters/IdSolicitud'
+    patch:
+      tags:
+      - Solicitudes
+      summary: Cambia el estado de una solicitud y publica EstadoCambiado
+      description: |
+        Solo el rol COORDINADOR. Cambios permitidos: REGISTRADA → EN_REVISION; EN_REVISION → APROBADA u OBSERVADA;
+        OBSERVADA → EN_REVISION. Después de guardar, publica EstadoCambiado en RabbitMQ.
+      operationId: cambiarEstado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+            example:
+              estado: EN_REVISION
+      responses:
+        '200':
+          description: Estado cambiado
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Solicitud'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/NoExiste'
+        '409':
+          $ref: '#/components/responses/EstadoNoPermite'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /notifications:
+    get:
+      tags:
+      - Avisos
+      summary: Lista los avisos del usuario del token
+      operationId: listarAvisos
+      parameters:
+      - name: leido
+        in: query
+        required: false
+        description: Filtra por avisos leídos (true) o sin leer (false)
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Lista (puede estar vacía)
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Aviso'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+    post:
+      tags:
+      - Avisos
+      summary: Crea un aviso para un usuario
+      description: Solo el rol COORDINADOR. Los avisos de cambio de estado no pasan por aquí; llegan por el evento
+        EstadoCambiado.
+      operationId: crearAviso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvisoEntrada'
+            example:
+              destinatarioId: 12
+              mensaje: La predefensa del jueves pasa a la sala 3.
+      responses:
+        '201':
+          description: Aviso creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Aviso'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+  /notifications/{id}/leido:
+    put:
+      tags:
+      - Avisos
+      summary: Marca un aviso como leído
+      description: Solo el destinatario del aviso.
+      operationId: marcarLeido
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Aviso marcado como leído
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Respuesta'
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Aviso'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          description: No existe un aviso con ese id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdSolicitud:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+  responses:
+    DatosInvalidos:
+      description: Faltan datos o tienen un formato incorrecto
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    NoAutorizado:
+      description: Sin token, o con un token vencido o alterado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    SinPermiso:
+      description: El rol del token no permite la operación, o el recurso es de otro usuario
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    NoExiste:
+      description: No existe una solicitud con ese id
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    EstadoNoPermite:
+      description: El estado actual de la solicitud no permite la operación
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    DemasiadasSolicitudes:
+      description: La IP pasó de 100 solicitudes por minuto (limit_req de Nginx)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    ServicioNoDisponible:
+      description: El servicio de la ruta no responde (Nginx también puede responder 502)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+  schemas:
+    Respuesta:
+      type: object
+      required:
+      - status
+      - data
+      - message
+      - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+          - success
+        data:
+          type: object
+          nullable: true
+        message:
+          type: string
+          example: Operación realizada
+        timestamp:
+          type: string
+          format: date-time
+    RespuestaError:
+      type: object
+      required:
+      - status
+      - data
+      - message
+      - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+          - error
+        data:
+          type: object
+          nullable: true
+          example: null
+        message:
+          type: string
+          example: Token vencido
+        timestamp:
+          type: string
+          format: date-time
+    RegistroEntrada:
+      type: object
+      required:
+      - nombre
+      - correo
+      - contrasena
+      properties:
+        nombre:
+          type: string
+          maxLength: 120
+        correo:
+          type: string
+          format: email
+        contrasena:
+          type: string
+          format: password
+          minLength: 8
+    LoginEntrada:
+      type: object
+      required:
+      - correo
+      - contrasena
+      properties:
+        correo:
+          type: string
+          format: email
+        contrasena:
+          type: string
+          format: password
+    RenovarEntrada:
+      type: object
+      required:
+      - tokenRenovacion
+      properties:
+        tokenRenovacion:
+          type: string
+    Tokens:
+      type: object
+      required:
+      - token
+      - tokenRenovacion
+      - tipo
+      - expiraEn
+      properties:
+        token:
+          type: string
+          description: JWT firmado con RS256 (claims iss, sub, rol, iat, exp, jti)
+        tokenRenovacion:
+          type: string
+          description: Valor aleatorio; vence en 8 horas
+        tipo:
+          type: string
+          enum:
+          - Bearer
+        expiraEn:
+          type: integer
+          description: Segundos que le quedan al JWT
+          example: 3600
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nombre:
+          type: string
+        correo:
+          type: string
+          format: email
+        rol:
+          $ref: '#/components/schemas/Rol'
+    Identidad:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        rol:
+          $ref: '#/components/schemas/Rol'
+    Rol:
+      type: string
+      enum:
+      - ESTUDIANTE
+      - DIRECTOR
+      - COORDINADOR
+      - TRIBUNAL
+      - DOCENTE
+    Jwks:
+      type: object
+      required:
+      - keys
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required:
+            - kty
+            - kid
+            - n
+            - e
+            properties:
+              kty:
+                type: string
+                example: RSA
+              kid:
+                type: string
+              use:
+                type: string
+                example: sig
+              alg:
+                type: string
+                example: RS256
+              n:
+                type: string
+              e:
+                type: string
+                example: AQAB
+    Estado:
+      type: string
+      enum:
+      - REGISTRADA
+      - EN_REVISION
+      - APROBADA
+      - OBSERVADA
+    Solicitud:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        titulo:
+          type: string
+        tutor:
+          type: string
+        estudianteId:
+          type: integer
+          format: int64
+          description: Id del estudiante (claim sub del JWT)
+        estado:
+          $ref: '#/components/schemas/Estado'
+        porcentajeUrkund:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+          nullable: true
+        creadaEn:
+          type: string
+          format: date-time
+        actualizadaEn:
+          type: string
+          format: date-time
+    SolicitudEntrada:
+      type: object
+      required:
+      - titulo
+      - tutor
+      properties:
+        titulo:
+          type: string
+          maxLength: 250
+        tutor:
+          type: string
+          maxLength: 120
+    SolicitudActualizacion:
+      type: object
+      properties:
+        titulo:
+          type: string
+          maxLength: 250
+        tutor:
+          type: string
+          maxLength: 120
+        porcentajeUrkund:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 100
+    CambioEstado:
+      type: object
+      required:
+      - estado
+      properties:
+        estado:
+          $ref: '#/components/schemas/Estado'
+        observacion:
+          type: string
+          description: Motivo, cuando el estado nuevo es OBSERVADA
+    Aviso:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        destinatarioId:
+          type: integer
+          format: int64
+        solicitudId:
+          type: integer
+          format: int64
+          nullable: true
+          description: Solo en los avisos que vienen de EstadoCambiado
+        mensaje:
+          type: string
+        origen:
+          type: string
+          enum:
+          - EVENTO
+          - MANUAL
+        leido:
+          type: boolean
+        creadoEn:
+          type: string
+          format: date-time
+    AvisoEntrada:
+      type: object
+      required:
+      - destinatarioId
+      - mensaje
+      properties:
+        destinatarioId:
+          type: integer
+          format: int64
+        mensaje:
+          type: string
+          maxLength: 500

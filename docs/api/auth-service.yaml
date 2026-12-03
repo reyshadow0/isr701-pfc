@@ -1,0 +1,305 @@
+openapi: 3.0.3
+info:
+  title: auth-service (Usuarios)
+  version: 2.0.0
+  description: |
+    Servicio de Usuarios del Sistema de gestión de pre-sustentaciones (PFC, grupo BCCP, entrega 2).
+    Registra cuentas, inicia sesión, emite el JWT (RS256, vence en 1 hora), lo renueva y lo valida
+    para el API Gateway. Publica su clave pública en JWKS para que los demás servicios verifiquen el token.
+
+    Todas las respuestas, menos el JWKS, usan el mismo formato: status, data, message y timestamp.
+    Desde fuera se llama a través del gateway: http://localhost:8080/api/auth/...
+servers:
+  - url: http://localhost:8001
+    description: Directo al contenedor (solo dentro de la red de Docker)
+tags:
+  - name: Autenticación
+  - name: Claves
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [Autenticación]
+      summary: Crea una cuenta de estudiante
+      description: La cuenta siempre se crea con rol ESTUDIANTE. La del coordinador se crea al arrancar, con los datos del archivo .env.
+      operationId: registrar
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroEntrada'
+            example:
+              nombre: Ana Torres
+              correo: ana.torres@uteq.edu.ec
+              contrasena: ejemplo-Segura-123
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Usuario'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '409':
+          description: Ya existe una cuenta con ese correo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Inicia sesión y entrega el JWT
+      operationId: iniciarSesion
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginEntrada'
+      responses:
+        '200':
+          description: Credenciales correctas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Tokens'
+        '400':
+          $ref: '#/components/responses/DatosInvalidos'
+        '401':
+          description: Correo o contraseña incorrectos; no se entrega token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+  /auth/refresh:
+    post:
+      tags: [Autenticación]
+      summary: Cambia el token de renovación por un JWT nuevo
+      description: |
+        Entrega un JWT nuevo y un token de renovación nuevo; el anterior queda anulado (rotación).
+        Si se presenta un token de renovación ya usado, se anulan todos los del usuario.
+      operationId: renovarToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenovarEntrada'
+      responses:
+        '200':
+          description: Tokens nuevos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Tokens'
+        '401':
+          description: Token de renovación vencido, anulado o desconocido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+  /auth/validate:
+    get:
+      tags: [Autenticación]
+      summary: Dice si el JWT es válido (lo usa Nginx con auth_request)
+      operationId: validarToken
+      responses:
+        '200':
+          description: Token válido
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Respuesta'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Identidad'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+  /.well-known/jwks.json:
+    get:
+      tags: [Claves]
+      summary: Clave pública para verificar el JWT
+      description: Formato JWKS estándar (RFC 7517), sin el envoltorio status/data. No pasa por el gateway; lo leen los servicios dentro de la red de Docker.
+      operationId: clavesPublicas
+      security: []
+      responses:
+        '200':
+          description: Conjunto de claves públicas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Jwks'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    DatosInvalidos:
+      description: Faltan datos o tienen un formato incorrecto
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+    NoAutorizado:
+      description: Sin token, o con un token vencido o alterado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RespuestaError'
+  schemas:
+    Respuesta:
+      type: object
+      required: [status, data, message, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [success]
+        data:
+          type: object
+          nullable: true
+        message:
+          type: string
+          example: Operación realizada
+        timestamp:
+          type: string
+          format: date-time
+    RespuestaError:
+      type: object
+      required: [status, data, message, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        data:
+          type: object
+          nullable: true
+          example: null
+        message:
+          type: string
+          example: Token vencido
+        timestamp:
+          type: string
+          format: date-time
+    RegistroEntrada:
+      type: object
+      required: [nombre, correo, contrasena]
+      properties:
+        nombre:
+          type: string
+          maxLength: 120
+        correo:
+          type: string
+          format: email
+        contrasena:
+          type: string
+          format: password
+          minLength: 8
+    LoginEntrada:
+      type: object
+      required: [correo, contrasena]
+      properties:
+        correo:
+          type: string
+          format: email
+        contrasena:
+          type: string
+          format: password
+    RenovarEntrada:
+      type: object
+      required: [tokenRenovacion]
+      properties:
+        tokenRenovacion:
+          type: string
+    Tokens:
+      type: object
+      required: [token, tokenRenovacion, tipo, expiraEn]
+      properties:
+        token:
+          type: string
+          description: JWT firmado con RS256 (claims iss, sub, rol, iat, exp, jti)
+        tokenRenovacion:
+          type: string
+          description: Valor aleatorio; vence en 8 horas
+        tipo:
+          type: string
+          enum: [Bearer]
+        expiraEn:
+          type: integer
+          description: Segundos que le quedan al JWT
+          example: 3600
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        nombre:
+          type: string
+        correo:
+          type: string
+          format: email
+        rol:
+          $ref: '#/components/schemas/Rol'
+    Identidad:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        rol:
+          $ref: '#/components/schemas/Rol'
+    Rol:
+      type: string
+      enum: [ESTUDIANTE, DIRECTOR, COORDINADOR, TRIBUNAL, DOCENTE]
+    Jwks:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, kid, n, e]
+            properties:
+              kty:
+                type: string
+                example: RSA
+              kid:
+                type: string
+              use:
+                type: string
+                example: sig
+              alg:
+                type: string
+                example: RS256
+              n:
+                type: string
+              e:
+                type: string
+                example: AQAB
