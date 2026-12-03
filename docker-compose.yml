@@ -1,0 +1,145 @@
+# Prueba de concepto de la entrega 2. Se levanta con: docker compose up --build
+# Solo el gateway publica un puerto (8080). Los datos secretos salen del archivo .env (ver .env.example).
+name: presus
+
+services:
+  gateway:
+    image: nginx:1.28-alpine
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks: [publica, interna]
+    depends_on:
+      auth-service: { condition: service_healthy }
+      resource-service: { condition: service_healthy }
+      notification-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/salud"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # Los tres servicios traen su healthcheck en el Dockerfile (/actuator/health)
+  auth-service:
+    build: ./src/auth-service
+    environment:
+      DB_URL: jdbc:postgresql://bd-usuarios:5432/usuarios
+      DB_USUARIO: ${BD_USUARIOS_USUARIO:?falta en el .env}
+      DB_CONTRASENA: ${BD_USUARIOS_CONTRASENA:?falta en el .env}
+      COORDINADOR_CORREO: ${COORDINADOR_CORREO:?falta en el .env}
+      COORDINADOR_CONTRASENA: ${COORDINADOR_CONTRASENA:?falta en el .env}
+    networks: [interna, datos-usuarios]
+    depends_on:
+      bd-usuarios: { condition: service_healthy }
+    restart: unless-stopped
+
+  resource-service:
+    build: ./src/resource-service
+    environment:
+      DB_URL: jdbc:postgresql://bd-solicitudes:5432/solicitudes
+      DB_USUARIO: ${BD_SOLICITUDES_USUARIO:?falta en el .env}
+      DB_CONTRASENA: ${BD_SOLICITUDES_CONTRASENA:?falta en el .env}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:?falta en el .env}
+      RABBITMQ_CONTRASENA: ${RABBITMQ_CONTRASENA:?falta en el .env}
+      AUTH_JWKS_URI: http://auth-service:8001/.well-known/jwks.json
+    networks: [interna, datos-solicitudes]
+    depends_on:
+      bd-solicitudes: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  notification-service:
+    build: ./src/notification-service
+    environment:
+      DB_URL: jdbc:postgresql://bd-notificaciones:5432/notificaciones
+      DB_USUARIO: ${BD_NOTIFICACIONES_USUARIO:?falta en el .env}
+      DB_CONTRASENA: ${BD_NOTIFICACIONES_CONTRASENA:?falta en el .env}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USUARIO: ${RABBITMQ_USUARIO:?falta en el .env}
+      RABBITMQ_CONTRASENA: ${RABBITMQ_CONTRASENA:?falta en el .env}
+      AUTH_JWKS_URI: http://auth-service:8001/.well-known/jwks.json
+    networks: [interna, datos-notificaciones]
+    depends_on:
+      bd-notificaciones: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq # fijo: RabbitMQ guarda sus datos con el nombre de la máquina
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USUARIO:?falta en el .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_CONTRASENA:?falta en el .env}
+    volumes:
+      - datos-rabbitmq:/var/lib/rabbitmq
+    networks: [interna]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  # Una base por servicio, cada una en una red a la que solo entra su dueño (ADR-003)
+  bd-usuarios:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: usuarios
+      POSTGRES_USER: ${BD_USUARIOS_USUARIO:?falta en el .env}
+      POSTGRES_PASSWORD: ${BD_USUARIOS_CONTRASENA:?falta en el .env}
+    volumes:
+      - datos-usuarios:/var/lib/postgresql/data
+    networks: [datos-usuarios]
+    healthcheck: &bd-sana
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  bd-solicitudes:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: solicitudes
+      POSTGRES_USER: ${BD_SOLICITUDES_USUARIO:?falta en el .env}
+      POSTGRES_PASSWORD: ${BD_SOLICITUDES_CONTRASENA:?falta en el .env}
+    volumes:
+      - datos-solicitudes:/var/lib/postgresql/data
+    networks: [datos-solicitudes]
+    healthcheck: *bd-sana
+    restart: unless-stopped
+
+  bd-notificaciones:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: notificaciones
+      POSTGRES_USER: ${BD_NOTIFICACIONES_USUARIO:?falta en el .env}
+      POSTGRES_PASSWORD: ${BD_NOTIFICACIONES_CONTRASENA:?falta en el .env}
+    volumes:
+      - datos-notificaciones:/var/lib/postgresql/data
+    networks: [datos-notificaciones]
+    healthcheck: *bd-sana
+    restart: unless-stopped
+
+networks:
+  publica: # solo el gateway; hace falta para publicar el 8080
+  interna:
+    internal: true
+  datos-usuarios:
+    internal: true
+  datos-solicitudes:
+    internal: true
+  datos-notificaciones:
+    internal: true
+
+volumes:
+  datos-usuarios:
+  datos-solicitudes:
+  datos-notificaciones:
+  datos-rabbitmq:
