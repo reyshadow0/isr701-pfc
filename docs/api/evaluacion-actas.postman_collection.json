@@ -1,0 +1,2341 @@
+{
+  "info": {
+    "_postman_id": "c977b781-8184-57fc-9291-aaae4ae181dd",
+    "name": "GA-TL-04 - API de Evaluación y actas",
+    "description": "Contrato del microservicio Evaluación y actas del Sistema de gestión de pre-sustentaciones (PFC, grupo BCCP).\nEl tribunal consulta los expedientes que le asignaron y registra sus calificaciones. El coordinador genera el\nacta de la predefensa. Atiende las historias de usuario HU-07, HU-08 y HU-09.\n\nEl servicio está en el diseño del PFC (ADR-003) y todavía no está implementado.\n\n- Todas las rutas piden un JWT emitido por auth-service. El docente que califica sale del token (`sub`).\n- El expediente se identifica con el id de su solicitud en Solicitudes y documentos.\n- El PDF del informe se descarga de Solicitudes y documentos, que es el dueño de los archivos.\n- Todas las respuestas llevan `status`, `message` y `timestamp`. En los errores, `data` siempre es null.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Expedientes asignados",
+      "description": "Predefensas que le tocan al docente del token",
+      "item": [
+        {
+          "id": "498aa791-9a72-5e45-a866-2f2c6ca8ec44",
+          "name": "Lista los expedientes asignados al docente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expedientes-asignados?pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expedientes-asignados"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página, desde 1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10",
+                  "description": "Expedientes por página"
+                }
+              ]
+            },
+            "description": "Lista los expedientes asignados al docente\n\nRol TRIBUNAL. Devuelve solo los expedientes de los tribunales del docente, por fecha de predefensa (HU-07)."
+          },
+          "response": [
+            {
+              "id": "db993cc4-a1b4-5bd3-be44-878826f6a2af",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Expedientes por página"
+                    }
+                  ]
+                },
+                "description": "Lista los expedientes asignados al docente\n\nRol TRIBUNAL. Devuelve solo los expedientes de los tribunales del docente, por fecha de predefensa (HU-07)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Expedientes asignados\",\n  \"timestamp\": \"2027-03-02T14:05:10Z\",\n  \"data\": {\n    \"elementos\": [\n      {\n        \"solicitudId\": 12,\n        \"titulo\": \"Sistema de reservas de laboratorios\",\n        \"estudiante\": {\n          \"id\": 31,\n          \"nombre\": \"Ana Torres\",\n          \"correo\": \"ana.torres@uteq.edu.ec\"\n        },\n        \"fechaPredefensa\": \"2027-03-03T14:00:00Z\",\n        \"sala\": \"Laboratorio 3\",\n        \"rol\": \"PRESIDENTE\",\n        \"evaluacionId\": null\n      },\n      {\n        \"solicitudId\": 15,\n        \"titulo\": \"Aplicación móvil para el control de asistencia\",\n        \"estudiante\": {\n          \"id\": 34,\n          \"nombre\": \"Luis Vera\",\n          \"correo\": \"luis.vera@uteq.edu.ec\"\n        },\n        \"fechaPredefensa\": \"2027-03-03T15:00:00Z\",\n        \"sala\": \"Laboratorio 3\",\n        \"rol\": \"MIEMBRO\",\n        \"evaluacionId\": null\n      }\n    ],\n    \"pagina\": 1,\n    \"tamano\": 10,\n    \"totalElementos\": 2,\n    \"totalPaginas\": 1\n  }\n}"
+            },
+            {
+              "id": "f595a2cf-40fd-5833-8a92-be5367de9de8",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados?pagina=1&tamano=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "100",
+                      "description": "Expedientes por página"
+                    }
+                  ]
+                },
+                "description": "Lista los expedientes asignados al docente\n\nRol TRIBUNAL. Devuelve solo los expedientes de los tribunales del docente, por fecha de predefensa (HU-07)."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. tamano: debe estar entre 1 y 50\",\n  \"timestamp\": \"2027-03-02T14:05:10Z\"\n}"
+            },
+            {
+              "id": "e4e5777b-4fbe-51f5-a986-ba0351e4c3a3",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Expedientes por página"
+                    }
+                  ]
+                },
+                "description": "Lista los expedientes asignados al docente\n\nRol TRIBUNAL. Devuelve solo los expedientes de los tribunales del docente, por fecha de predefensa (HU-07).",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "7ccb70e3-7dd2-5a40-93e1-e2ae89de84ea",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Expedientes por página"
+                    }
+                  ]
+                },
+                "description": "Lista los expedientes asignados al docente\n\nRol TRIBUNAL. Devuelve solo los expedientes de los tribunales del docente, por fecha de predefensa (HU-07)."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "273b78f7-a78c-57af-a8d7-a625361b716c",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados?pagina=5&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "5",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Expedientes por página"
+                    }
+                  ]
+                },
+                "description": "Lista los expedientes asignados al docente\n\nRol TRIBUNAL. Devuelve solo los expedientes de los tribunales del docente, por fecha de predefensa (HU-07)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"La página 5 no existe. La última es la 1\",\n  \"timestamp\": \"2027-03-02T14:05:10Z\"\n}"
+            },
+            {
+              "id": "997fb368-153e-56d5-8c46-337e08eb4e95",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Expedientes por página"
+                    }
+                  ]
+                },
+                "description": "Lista los expedientes asignados al docente\n\nRol TRIBUNAL. Devuelve solo los expedientes de los tribunales del docente, por fecha de predefensa (HU-07)."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            }
+          ]
+        },
+        {
+          "id": "5865eb2d-1ff9-5442-95d8-8a023c5c4f28",
+          "name": "Consulta un expediente asignado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/expedientes-asignados/:solicitudId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "expedientes-asignados",
+                ":solicitudId"
+              ],
+              "variable": [
+                {
+                  "key": "solicitudId",
+                  "value": "12",
+                  "description": "Id de la solicitud en Solicitudes y documentos"
+                }
+              ]
+            },
+            "description": "Consulta un expediente asignado\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).\nEl servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,\ny cuál es el porcentaje. No guarda copia de esos datos (ADR-002).\n"
+          },
+          "response": [
+            {
+              "id": "b0753aff-eefe-595f-803f-44d87173a4ff",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados/:solicitudId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados",
+                    ":solicitudId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "solicitudId",
+                      "value": "12",
+                      "description": "Id de la solicitud en Solicitudes y documentos"
+                    }
+                  ]
+                },
+                "description": "Consulta un expediente asignado\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).\nEl servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,\ny cuál es el porcentaje. No guarda copia de esos datos (ADR-002).\n"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Expediente asignado\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\",\n  \"data\": {\n    \"solicitudId\": 12,\n    \"titulo\": \"Sistema de reservas de laboratorios\",\n    \"estudiante\": {\n      \"id\": 31,\n      \"nombre\": \"Ana Torres\",\n      \"correo\": \"ana.torres@uteq.edu.ec\"\n    },\n    \"fechaPredefensa\": \"2027-03-03T14:00:00Z\",\n    \"sala\": \"Laboratorio 3\",\n    \"rol\": \"PRESIDENTE\",\n    \"evaluacionId\": null,\n    \"informeCargado\": true,\n    \"reporteUrkundCargado\": true,\n    \"porcentajeUrkund\": 4.5\n  }\n}"
+            },
+            {
+              "id": "e1f3a537-e953-5a28-80d5-75638dec69fd",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados/:solicitudId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados",
+                    ":solicitudId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "solicitudId",
+                      "value": "abc",
+                      "description": "Id de la solicitud en Solicitudes y documentos"
+                    }
+                  ]
+                },
+                "description": "Consulta un expediente asignado\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).\nEl servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,\ny cuál es el porcentaje. No guarda copia de esos datos (ADR-002).\n"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. El id debe ser un número entero positivo\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "2037cd64-f6e6-52ab-9c84-39b7d712c3ab",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados/:solicitudId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados",
+                    ":solicitudId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "solicitudId",
+                      "value": "12",
+                      "description": "Id de la solicitud en Solicitudes y documentos"
+                    }
+                  ]
+                },
+                "description": "Consulta un expediente asignado\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).\nEl servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,\ny cuál es el porcentaje. No guarda copia de esos datos (ADR-002).\n",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "5f1e8c78-eabb-5ab3-99c9-aea30101834a",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados/:solicitudId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados",
+                    ":solicitudId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "solicitudId",
+                      "value": "12",
+                      "description": "Id de la solicitud en Solicitudes y documentos"
+                    }
+                  ]
+                },
+                "description": "Consulta un expediente asignado\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).\nEl servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,\ny cuál es el porcentaje. No guarda copia de esos datos (ADR-002).\n"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "35dc5321-b26d-54c3-b78a-0a1546a3884f",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados/:solicitudId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados",
+                    ":solicitudId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "solicitudId",
+                      "value": "999",
+                      "description": "Id de la solicitud en Solicitudes y documentos"
+                    }
+                  ]
+                },
+                "description": "Consulta un expediente asignado\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).\nEl servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,\ny cuál es el porcentaje. No guarda copia de esos datos (ADR-002).\n"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Expediente no encontrado\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "bce3d301-e478-5ee0-accd-acc01f68b40d",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados/:solicitudId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados",
+                    ":solicitudId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "solicitudId",
+                      "value": "12",
+                      "description": "Id de la solicitud en Solicitudes y documentos"
+                    }
+                  ]
+                },
+                "description": "Consulta un expediente asignado\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).\nEl servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,\ny cuál es el porcentaje. No guarda copia de esos datos (ADR-002).\n"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "d1e4397c-fdac-53a0-9d17-cfad4ec55d75",
+              "name": "503 Service Unavailable",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/expedientes-asignados/:solicitudId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "expedientes-asignados",
+                    ":solicitudId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "solicitudId",
+                      "value": "12",
+                      "description": "Id de la solicitud en Solicitudes y documentos"
+                    }
+                  ]
+                },
+                "description": "Consulta un expediente asignado\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).\nEl servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,\ny cuál es el porcentaje. No guarda copia de esos datos (ADR-002).\n"
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No se pudo confirmar el informe ni el reporte de URKUND. Intenta en unos minutos\",\n  \"timestamp\": \"2027-03-03T13:50:27Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Evaluaciones",
+      "description": "Calificación y observaciones de cada miembro del tribunal",
+      "item": [
+        {
+          "id": "a84caf22-c8a4-5c92-910d-47596eae77c8",
+          "name": "Registra la evaluación de un miembro del tribunal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/evaluaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones"
+              ]
+            },
+            "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "aa8c7dec-f985-5b18-b7bf-94cc43843002",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"La evaluación ya estaba registrada\",\n  \"timestamp\": \"2027-03-03T14:46:02Z\",\n  \"data\": {\n    \"id\": 48,\n    \"solicitudId\": 12,\n    \"docente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"notas\": [\n      {\n        \"criterio\": \"Contenido del informe\",\n        \"puntaje\": 3.6\n      },\n      {\n        \"criterio\": \"Exposición\",\n        \"puntaje\": 2.8\n      },\n      {\n        \"criterio\": \"Respuestas al tribunal\",\n        \"puntaje\": 2.7\n      }\n    ],\n    \"calificacion\": 9.1,\n    \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\",\n    \"creadaEn\": \"2027-03-03T14:45:30Z\",\n    \"actualizadaEn\": \"2027-03-03T14:45:30Z\"\n  }\n}"
+            },
+            {
+              "id": "c7e858f4-d281-52c0-aa6b-b6c38af9492b",
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": ""
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Evaluación registrada\",\n  \"timestamp\": \"2027-03-03T14:45:30Z\",\n  \"data\": {\n    \"id\": 48,\n    \"solicitudId\": 12,\n    \"docente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"notas\": [\n      {\n        \"criterio\": \"Contenido del informe\",\n        \"puntaje\": 3.6\n      },\n      {\n        \"criterio\": \"Exposición\",\n        \"puntaje\": 2.8\n      },\n      {\n        \"criterio\": \"Respuestas al tribunal\",\n        \"puntaje\": 2.7\n      }\n    ],\n    \"calificacion\": 9.1,\n    \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\",\n    \"creadaEn\": \"2027-03-03T14:45:30Z\",\n    \"actualizadaEn\": \"2027-03-03T14:45:30Z\"\n  }\n}"
+            },
+            {
+              "id": "7f02b90d-0b71-5e38-b09b-1596bf9886a9",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. notas: los puntajes suman más de 10\",\n  \"timestamp\": \"2027-03-03T14:45:30Z\"\n}"
+            },
+            {
+              "id": "f5452c75-96ea-5447-8276-7111f15c441e",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "8c0846ba-ab89-57e2-a0b9-ab7a3e868d6c",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "0d82c513-7655-512d-9447-184335a61d77",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 999,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Expediente no encontrado\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "471ded52-2424-5b96-9ee3-c5f72d3e0488",
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.8\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Ya registraste una evaluación del expediente 12. Para cambiarla, usa PUT\",\n  \"timestamp\": \"2027-03-03T14:50:00Z\"\n}"
+            },
+            {
+              "id": "95785da7-f8cf-5c21-b4ca-6b84e866e7ff",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "678e4fe3-0db3-5bdb-9c22-c96054561c49",
+              "name": "503 Service Unavailable",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones"
+                  ]
+                },
+                "description": "Registra la evaluación de un miembro del tribunal\n\nRol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación\npor expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No se pudo confirmar el informe ni el reporte de URKUND. Intenta en unos minutos\",\n  \"timestamp\": \"2027-03-03T13:50:27Z\"\n}"
+            }
+          ]
+        },
+        {
+          "id": "ead808ff-75de-575c-a29e-b208c754cc80",
+          "name": "Consulta una evaluación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "48",
+                  "description": "Id de la evaluación"
+                }
+              ]
+            },
+            "description": "Consulta una evaluación\n\nRol TRIBUNAL, solo el docente que la registró (HU-08)."
+          },
+          "response": [
+            {
+              "id": "9073e7e4-bebf-5511-a520-746c007aa048",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Consulta una evaluación\n\nRol TRIBUNAL, solo el docente que la registró (HU-08)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Evaluación\",\n  \"timestamp\": \"2027-03-03T14:50:00Z\",\n  \"data\": {\n    \"id\": 48,\n    \"solicitudId\": 12,\n    \"docente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"notas\": [\n      {\n        \"criterio\": \"Contenido del informe\",\n        \"puntaje\": 3.6\n      },\n      {\n        \"criterio\": \"Exposición\",\n        \"puntaje\": 2.8\n      },\n      {\n        \"criterio\": \"Respuestas al tribunal\",\n        \"puntaje\": 2.7\n      }\n    ],\n    \"calificacion\": 9.1,\n    \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\",\n    \"creadaEn\": \"2027-03-03T14:45:30Z\",\n    \"actualizadaEn\": \"2027-03-03T14:45:30Z\"\n  }\n}"
+            },
+            {
+              "id": "f8538f82-4a0e-556b-935b-4abce60e8593",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "abc",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Consulta una evaluación\n\nRol TRIBUNAL, solo el docente que la registró (HU-08)."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. El id debe ser un número entero positivo\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "16e1eaf7-5a22-5f7e-8884-6cd2bed1a1e1",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Consulta una evaluación\n\nRol TRIBUNAL, solo el docente que la registró (HU-08).",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "7ffdccd5-aec6-5b5f-b06f-8bab4c4b19f3",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Consulta una evaluación\n\nRol TRIBUNAL, solo el docente que la registró (HU-08)."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "d0c51d87-7bca-508f-8db4-07d0cf47157a",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "999",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Consulta una evaluación\n\nRol TRIBUNAL, solo el docente que la registró (HU-08)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Evaluación no encontrada\",\n  \"timestamp\": \"2027-03-03T14:50:00Z\"\n}"
+            },
+            {
+              "id": "82cc42bd-c2d7-5348-b84f-aa631cabcc7c",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Consulta una evaluación\n\nRol TRIBUNAL, solo el docente que la registró (HU-08)."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            }
+          ]
+        },
+        {
+          "id": "d58f7374-7648-5c63-8ca9-060afb23ab81",
+          "name": "Modifica una evaluación",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                ":evaluacionId"
+              ],
+              "variable": [
+                {
+                  "key": "evaluacionId",
+                  "value": "48",
+                  "description": "Id de la evaluación"
+                }
+              ]
+            },
+            "description": "Modifica una evaluación\n\nRol TRIBUNAL, solo el docente que la registró. Reemplaza las notas y las observaciones, y el cambio queda en la\nbitácora (HU-08).\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.8\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "9787df84-3887-5a23-bc1e-eebc4aaf86ea",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Modifica una evaluación\n\nRol TRIBUNAL, solo el docente que la registró. Reemplaza las notas y las observaciones, y el cambio queda en la\nbitácora (HU-08).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.8\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Evaluación modificada\",\n  \"timestamp\": \"2027-03-03T15:02:11Z\",\n  \"data\": {\n    \"id\": 48,\n    \"solicitudId\": 12,\n    \"docente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"notas\": [\n      {\n        \"criterio\": \"Contenido del informe\",\n        \"puntaje\": 3.8\n      },\n      {\n        \"criterio\": \"Exposición\",\n        \"puntaje\": 2.8\n      },\n      {\n        \"criterio\": \"Respuestas al tribunal\",\n        \"puntaje\": 2.7\n      }\n    ],\n    \"calificacion\": 9.3,\n    \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\",\n    \"creadaEn\": \"2027-03-03T14:45:30Z\",\n    \"actualizadaEn\": \"2027-03-03T15:02:11Z\"\n  }\n}"
+            },
+            {
+              "id": "54738c7b-0d1b-5d45-b00f-b99295475658",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Modifica una evaluación\n\nRol TRIBUNAL, solo el docente que la registró. Reemplaza las notas y las observaciones, y el cambio queda en la\nbitácora (HU-08).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 6\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. notas: los puntajes suman más de 10\",\n  \"timestamp\": \"2027-03-03T14:45:30Z\"\n}"
+            },
+            {
+              "id": "59220fe1-bcba-5eea-a8cf-19f85fe57e7a",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Modifica una evaluación\n\nRol TRIBUNAL, solo el docente que la registró. Reemplaza las notas y las observaciones, y el cambio queda en la\nbitácora (HU-08).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.8\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "5a8caa84-d8a3-5fc2-9ab5-1c28811b974a",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Modifica una evaluación\n\nRol TRIBUNAL, solo el docente que la registró. Reemplaza las notas y las observaciones, y el cambio queda en la\nbitácora (HU-08).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.8\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "79c86f5b-72ee-559e-91e2-89bd218902bb",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "999",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Modifica una evaluación\n\nRol TRIBUNAL, solo el docente que la registró. Reemplaza las notas y las observaciones, y el cambio queda en la\nbitácora (HU-08).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.8\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Evaluación no encontrada\",\n  \"timestamp\": \"2027-03-03T14:50:00Z\"\n}"
+            },
+            {
+              "id": "f17bf2b5-3d46-568c-a112-61cffa084940",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/evaluaciones/:evaluacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "evaluaciones",
+                    ":evaluacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "evaluacionId",
+                      "value": "48",
+                      "description": "Id de la evaluación"
+                    }
+                  ]
+                },
+                "description": "Modifica una evaluación\n\nRol TRIBUNAL, solo el docente que la registró. Reemplaza las notas y las observaciones, y el cambio queda en la\nbitácora (HU-08).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notas\": [\n    {\n      \"criterio\": \"Contenido del informe\",\n      \"puntaje\": 3.8\n    },\n    {\n      \"criterio\": \"Exposición\",\n      \"puntaje\": 2.8\n    },\n    {\n      \"criterio\": \"Respuestas al tribunal\",\n      \"puntaje\": 2.7\n    }\n  ],\n  \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Actas",
+      "description": "Acta de la predefensa, con las tres calificaciones vigentes",
+      "item": [
+        {
+          "id": "df03da1c-ac7f-5648-9464-f177c6979347",
+          "name": "Genera el acta de una predefensa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/actas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "actas"
+              ]
+            },
+            "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "081cbe77-0f3d-58fa-b2ac-6ff1afe25d22",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas"
+                  ]
+                },
+                "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"El acta ya estaba generada con las calificaciones vigentes\",\n  \"timestamp\": \"2027-03-03T15:31:40Z\",\n  \"data\": {\n    \"id\": 9,\n    \"solicitudId\": 12,\n    \"titulo\": \"Sistema de reservas de laboratorios\",\n    \"estudiante\": {\n      \"id\": 31,\n      \"nombre\": \"Ana Torres\",\n      \"correo\": \"ana.torres@uteq.edu.ec\"\n    },\n    \"fecha\": \"2027-03-03\",\n    \"calificaciones\": [\n      {\n        \"docente\": {\n          \"id\": 7,\n          \"nombre\": \"Carla Mendoza\",\n          \"correo\": \"carla.mendoza@uteq.edu.ec\"\n        },\n        \"rol\": \"PRESIDENTE\",\n        \"calificacion\": 9.3,\n        \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n      },\n      {\n        \"docente\": {\n          \"id\": 11,\n          \"nombre\": \"Jorge Zambrano\",\n          \"correo\": \"jorge.zambrano@uteq.edu.ec\"\n        },\n        \"rol\": \"MIEMBRO\",\n        \"calificacion\": 8.9,\n        \"observaciones\": \"Corregir las citas del capítulo 2.\"\n      },\n      {\n        \"docente\": {\n          \"id\": 16,\n          \"nombre\": \"Elena Cedeño\",\n          \"correo\": \"elena.cedeno@uteq.edu.ec\"\n        },\n        \"rol\": \"MIEMBRO\",\n        \"calificacion\": 9.0,\n        \"observaciones\": \"\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "id": "3e39f47f-5b4e-58e5-96d3-b8f3ac1b9079",
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas"
+                  ]
+                },
+                "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": ""
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Acta generada\",\n  \"timestamp\": \"2027-03-03T15:30:05Z\",\n  \"data\": {\n    \"id\": 9,\n    \"solicitudId\": 12,\n    \"titulo\": \"Sistema de reservas de laboratorios\",\n    \"estudiante\": {\n      \"id\": 31,\n      \"nombre\": \"Ana Torres\",\n      \"correo\": \"ana.torres@uteq.edu.ec\"\n    },\n    \"fecha\": \"2027-03-03\",\n    \"calificaciones\": [\n      {\n        \"docente\": {\n          \"id\": 7,\n          \"nombre\": \"Carla Mendoza\",\n          \"correo\": \"carla.mendoza@uteq.edu.ec\"\n        },\n        \"rol\": \"PRESIDENTE\",\n        \"calificacion\": 9.3,\n        \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n      },\n      {\n        \"docente\": {\n          \"id\": 11,\n          \"nombre\": \"Jorge Zambrano\",\n          \"correo\": \"jorge.zambrano@uteq.edu.ec\"\n        },\n        \"rol\": \"MIEMBRO\",\n        \"calificacion\": 8.9,\n        \"observaciones\": \"Corregir las citas del capítulo 2.\"\n      },\n      {\n        \"docente\": {\n          \"id\": 16,\n          \"nombre\": \"Elena Cedeño\",\n          \"correo\": \"elena.cedeno@uteq.edu.ec\"\n        },\n        \"rol\": \"MIEMBRO\",\n        \"calificacion\": 9.0,\n        \"observaciones\": \"\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "id": "6c7df3d3-2915-5caa-9e2b-0dbde626214e",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas"
+                  ]
+                },
+                "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. solicitudId: es obligatorio\",\n  \"timestamp\": \"2027-03-03T15:30:05Z\"\n}"
+            },
+            {
+              "id": "779d952c-d43d-5fc0-b549-eb35e2610e6c",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas"
+                  ]
+                },
+                "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "8967bb0a-ec79-59c2-a96c-1e765c03a83c",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas"
+                  ]
+                },
+                "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "55f83825-30e1-56b8-931f-aacd0f6a518c",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas"
+                  ]
+                },
+                "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Expediente no encontrado\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "5e3b5d20-9722-5bd1-b066-5fb2710aa516",
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas"
+                  ]
+                },
+                "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"El expediente 12 tiene 2 de 3 evaluaciones\",\n  \"timestamp\": \"2027-03-03T15:10:00Z\"\n}"
+            },
+            {
+              "id": "6d5cadd6-6fd4-58ea-b8c2-fe63356cd6a6",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas"
+                  ]
+                },
+                "description": "Genera el acta de una predefensa\n\nRol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe\nun acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            }
+          ]
+        },
+        {
+          "id": "26cc66ac-1a65-5d47-b1d9-065e77107385",
+          "name": "Consulta un acta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/actas/:actaId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "actas",
+                ":actaId"
+              ],
+              "variable": [
+                {
+                  "key": "actaId",
+                  "value": "9",
+                  "description": "Id del acta"
+                }
+              ]
+            },
+            "description": "Consulta un acta\n\nRol COORDINADOR, o TRIBUNAL si el docente está en el tribunal del expediente (HU-09)."
+          },
+          "response": [
+            {
+              "id": "ee702a42-2f3c-5132-846e-1c64b74add8b",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas/:actaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas",
+                    ":actaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "actaId",
+                      "value": "9",
+                      "description": "Id del acta"
+                    }
+                  ]
+                },
+                "description": "Consulta un acta\n\nRol COORDINADOR, o TRIBUNAL si el docente está en el tribunal del expediente (HU-09)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Acta\",\n  \"timestamp\": \"2027-03-03T15:35:00Z\",\n  \"data\": {\n    \"id\": 9,\n    \"solicitudId\": 12,\n    \"titulo\": \"Sistema de reservas de laboratorios\",\n    \"estudiante\": {\n      \"id\": 31,\n      \"nombre\": \"Ana Torres\",\n      \"correo\": \"ana.torres@uteq.edu.ec\"\n    },\n    \"fecha\": \"2027-03-03\",\n    \"calificaciones\": [\n      {\n        \"docente\": {\n          \"id\": 7,\n          \"nombre\": \"Carla Mendoza\",\n          \"correo\": \"carla.mendoza@uteq.edu.ec\"\n        },\n        \"rol\": \"PRESIDENTE\",\n        \"calificacion\": 9.3,\n        \"observaciones\": \"Ampliar las pruebas de carga antes de la sustentación final.\"\n      },\n      {\n        \"docente\": {\n          \"id\": 11,\n          \"nombre\": \"Jorge Zambrano\",\n          \"correo\": \"jorge.zambrano@uteq.edu.ec\"\n        },\n        \"rol\": \"MIEMBRO\",\n        \"calificacion\": 8.9,\n        \"observaciones\": \"Corregir las citas del capítulo 2.\"\n      },\n      {\n        \"docente\": {\n          \"id\": 16,\n          \"nombre\": \"Elena Cedeño\",\n          \"correo\": \"elena.cedeno@uteq.edu.ec\"\n        },\n        \"rol\": \"MIEMBRO\",\n        \"calificacion\": 9.0,\n        \"observaciones\": \"\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "id": "8bea1011-5c65-5067-9fb8-dd9b677acf31",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas/:actaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas",
+                    ":actaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "actaId",
+                      "value": "abc",
+                      "description": "Id del acta"
+                    }
+                  ]
+                },
+                "description": "Consulta un acta\n\nRol COORDINADOR, o TRIBUNAL si el docente está en el tribunal del expediente (HU-09)."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. El id debe ser un número entero positivo\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "69cec3a1-80a0-5610-a005-7bbfefab3b5a",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas/:actaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas",
+                    ":actaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "actaId",
+                      "value": "9",
+                      "description": "Id del acta"
+                    }
+                  ]
+                },
+                "description": "Consulta un acta\n\nRol COORDINADOR, o TRIBUNAL si el docente está en el tribunal del expediente (HU-09).",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "b8f1f660-1390-5de0-bbc9-e8abab41f2bb",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas/:actaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas",
+                    ":actaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "actaId",
+                      "value": "9",
+                      "description": "Id del acta"
+                    }
+                  ]
+                },
+                "description": "Consulta un acta\n\nRol COORDINADOR, o TRIBUNAL si el docente está en el tribunal del expediente (HU-09)."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            },
+            {
+              "id": "978f1d70-3c5c-57b7-a6ae-26fbcd73662f",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas/:actaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas",
+                    ":actaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "actaId",
+                      "value": "999",
+                      "description": "Id del acta"
+                    }
+                  ]
+                },
+                "description": "Consulta un acta\n\nRol COORDINADOR, o TRIBUNAL si el docente está en el tribunal del expediente (HU-09)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Acta no encontrada\",\n  \"timestamp\": \"2027-03-03T15:35:00Z\"\n}"
+            },
+            {
+              "id": "8b8bbd84-c1a7-5b82-abfa-e046f12f8afa",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/actas/:actaId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "actas",
+                    ":actaId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "actaId",
+                      "value": "9",
+                      "description": "Id del acta"
+                    }
+                  ]
+                },
+                "description": "Consulta un acta\n\nRol COORDINADOR, o TRIBUNAL si el docente está en el tribunal del expediente (HU-09)."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-03-03T13:50:22Z\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
