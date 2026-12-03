@@ -18,6 +18,12 @@ spring:
     port: ${RABBITMQ_PUERTO:5672}
     username: ${RABBITMQ_USUARIO}
     password: ${RABBITMQ_CONTRASENA}
+    connection-timeout: 3s
+    # RabbitMQ avisa si recibió cada mensaje (confirm) y si no había una cola para él (return)
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
 
 management:
   endpoints:

@@ -89,8 +89,11 @@ class SolicitudesTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.estado", is("EN_REVISION")));
 
         List<EventoPendiente> eventos = outbox.findTop50ByEnviadoEnIsNullOrderByCreadoEnAsc();
-        assertThat(eventos).hasSize(1);
-        assertThat(json.readTree(eventos.get(0).getCarga()).get("estadoNuevo").asText()).isEqualTo("EN_REVISION");
+        assertThat(eventos).hasSize(2); // uno al crear y otro al cambiar el estado
+        assertThat(json.readTree(eventos.get(0).getCarga()).get("estadoAnterior").isNull()).isTrue();
+        assertThat(json.readTree(eventos.get(0).getCarga()).get("estadoNuevo").asText()).isEqualTo("REGISTRADA");
+        assertThat(json.readTree(eventos.get(1).getCarga()).get("estadoAnterior").asText()).isEqualTo("REGISTRADA");
+        assertThat(json.readTree(eventos.get(1).getCarga()).get("estadoNuevo").asText()).isEqualTo("EN_REVISION");
         assertThat(eventos.get(0).getClaveEnrutamiento()).isEqualTo("solicitud.estado-cambiado");
 
         // Ya no está REGISTRADA: ni se cambian los datos ni se elimina
