@@ -39,3 +39,10 @@ despliegues graduales, versionado de reglas, acceso administrativo independiente
 y límites de solicitudes. Como resultado de esta primera entrega quedan
 establecidos el problema, los requisitos, la arquitectura base, las decisiones
 técnicas, los riesgos y un esqueleto funcional de los servicios principales.
+
+En la segunda entrega el diseño se convirtió en una prueba de concepto que se
+levanta con Docker Compose. Tiene tres de los cinco servicios (Usuarios,
+Solicitudes y Notificaciones), cada uno con su base, detrás de un API Gateway
+que revisa el token y limita las solicitudes. Los cambios de estado generan
+avisos por RabbitMQ. El documento agrega el contrato de la API, las decisiones
+de seguridad, resiliencia y contenedores, y los resultados de las pruebas.
