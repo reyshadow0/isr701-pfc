@@ -1,74 +1,96 @@
 openapi: 3.0.3
 info:
-  title: API de Evaluación y actas
+  title: API de Cronograma
   version: 1.0.0
   description: |
-    Contrato del microservicio Evaluación y actas del Sistema de gestión de pre-sustentaciones (PFC, grupo BCCP).
-    El tribunal consulta los expedientes que le asignaron y registra sus calificaciones. El coordinador genera el
-    acta de la predefensa. Atiende las historias de usuario HU-07, HU-08 y HU-09.
+    Contrato del microservicio Cronograma del Sistema de gestión de pre-sustentaciones (PFC, grupo BCCP).
+    El coordinador asigna a cada solicitud la fecha, la sala, el tutor y los tres integrantes del tribunal de su
+    predefensa. Atiende la historia de usuario HU-06.
 
     El servicio está en el diseño del PFC (ADR-003) y todavía no está implementado.
 
-    - Todas las rutas piden un JWT emitido por auth-service. El docente que califica sale del token (`sub`).
-    - El expediente se identifica con el id de su solicitud en Solicitudes y documentos.
-    - El PDF del informe se descarga de Solicitudes y documentos, que es el dueño de los archivos.
+    - Todas las rutas piden un JWT emitido por auth-service, con rol COORDINADOR.
+    - La predefensa se identifica con el id de su solicitud en Solicitudes y documentos.
+    - Al guardar una asignación, el servicio publica el evento `FechaAsignada` para los otros servicios.
     - Todas las respuestas llevan `status`, `message` y `timestamp`. En los errores, `data` siempre es null.
 servers:
   - url: http://localhost:8080
     description: API Gateway en la máquina de desarrollo
 tags:
-  - name: Expedientes asignados
-    description: Predefensas que le tocan al docente del token
-  - name: Evaluaciones
-    description: Calificación y observaciones de cada miembro del tribunal
-  - name: Actas
-    description: Acta de la predefensa, con las tres calificaciones vigentes
+  - name: Asignaciones
+    description: Fecha, sala, tutor y tribunal de cada predefensa
+  - name: Cambios
+    description: Historial de cambios de una asignación
 security:
   - bearerAuth: []
 
 paths:
-  /api/v1/expedientes-asignados:
+  /api/v1/asignaciones:
     get:
-      tags: [Expedientes asignados]
-      summary: Lista los expedientes asignados al docente
-      description: Rol TRIBUNAL. Devuelve solo los expedientes de los tribunales del docente, por fecha de predefensa (HU-07).
-      operationId: listarExpedientesAsignados
+      tags: [Asignaciones]
+      summary: Lista las asignaciones
+      description: Devuelve el cronograma de predefensas, ordenado por fecha (HU-06).
+      operationId: listarAsignaciones
       parameters:
         - $ref: '#/components/parameters/Pagina'
         - $ref: '#/components/parameters/Tamano'
       responses:
         '200':
-          description: Una página de expedientes. Si el docente no tiene ninguno, la página 1 llega vacía.
+          description: Una página de asignaciones. Si todavía no hay ninguna, la página 1 llega vacía.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RespuestaExpedientes'
+                $ref: '#/components/schemas/RespuestaAsignaciones'
               example:
                 status: success
-                message: Expedientes asignados
-                timestamp: '2027-03-02T14:05:10Z'
+                message: Asignaciones
+                timestamp: '2027-02-22T15:12:00Z'
                 data:
                   elementos:
-                    - solicitudId: 12
-                      titulo: Sistema de reservas de laboratorios
-                      estudiante:
-                        id: 31
-                        nombre: Ana Torres
-                        correo: ana.torres@uteq.edu.ec
-                      fechaPredefensa: '2027-03-03T14:00:00Z'
+                    - id: 21
+                      solicitudId: 12
+                      fecha: '2027-03-03T14:00:00Z'
                       sala: Laboratorio 3
-                      rol: PRESIDENTE
-                      evaluacionId: null
-                    - solicitudId: 15
-                      titulo: Aplicación móvil para el control de asistencia
-                      estudiante:
-                        id: 34
-                        nombre: Luis Vera
-                        correo: luis.vera@uteq.edu.ec
-                      fechaPredefensa: '2027-03-03T15:00:00Z'
+                      tutor:
+                        id: 14
+                        nombre: Pablo Cedeño
+                        correo: pablo.cedeno@uteq.edu.ec
+                      tribunal:
+                        presidente:
+                          id: 7
+                          nombre: Carla Mendoza
+                          correo: carla.mendoza@uteq.edu.ec
+                        miembros:
+                          - id: 9
+                            nombre: Jorge Salazar
+                            correo: jorge.salazar@uteq.edu.ec
+                          - id: 11
+                            nombre: Elena Rivas
+                            correo: elena.rivas@uteq.edu.ec
+                      creadaEn: '2027-02-22T15:10:30Z'
+                      actualizadaEn: '2027-02-22T15:10:30Z'
+                    - id: 20
+                      solicitudId: 15
+                      fecha: '2027-03-03T15:00:00Z'
                       sala: Laboratorio 3
-                      rol: MIEMBRO
-                      evaluacionId: null
+                      tutor:
+                        id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      tribunal:
+                        presidente:
+                          id: 7
+                          nombre: Carla Mendoza
+                          correo: carla.mendoza@uteq.edu.ec
+                        miembros:
+                          - id: 14
+                            nombre: Pablo Cedeño
+                            correo: pablo.cedeno@uteq.edu.ec
+                          - id: 16
+                            nombre: Rosa Villamar
+                            correo: rosa.villamar@uteq.edu.ec
+                      creadaEn: '2027-02-22T15:02:11Z'
+                      actualizadaEn: '2027-02-22T15:02:11Z'
                   pagina: 1
                   tamano: 10
                   totalElementos: 2
@@ -83,155 +105,124 @@ paths:
           $ref: '#/components/responses/PaginaNoExiste'
         '500':
           $ref: '#/components/responses/ErrorInterno'
-
-  /api/v1/expedientes-asignados/{solicitudId}:
-    get:
-      tags: [Expedientes asignados]
-      summary: Consulta un expediente asignado
-      description: |
-        Rol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-07).
-        El servicio le pregunta por gRPC a Solicitudes y documentos si el informe y el reporte de URKUND están cargados,
-        y cuál es el porcentaje. No guarda copia de esos datos (ADR-002).
-      operationId: consultarExpedienteAsignado
-      parameters:
-        - $ref: '#/components/parameters/SolicitudId'
-      responses:
-        '200':
-          description: El expediente, con el estado actual de sus documentos
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RespuestaExpediente'
-              example:
-                status: success
-                message: Expediente asignado
-                timestamp: '2027-03-03T13:50:22Z'
-                data:
-                  solicitudId: 12
-                  titulo: Sistema de reservas de laboratorios
-                  estudiante:
-                    id: 31
-                    nombre: Ana Torres
-                    correo: ana.torres@uteq.edu.ec
-                  fechaPredefensa: '2027-03-03T14:00:00Z'
-                  sala: Laboratorio 3
-                  rol: PRESIDENTE
-                  evaluacionId: null
-                  informeCargado: true
-                  reporteUrkundCargado: true
-                  porcentajeUrkund: 4.5
-        '400':
-          $ref: '#/components/responses/IdInvalido'
-        '401':
-          $ref: '#/components/responses/NoAutenticado'
-        '403':
-          $ref: '#/components/responses/SinPermiso'
-        '404':
-          $ref: '#/components/responses/ExpedienteNoExiste'
-        '500':
-          $ref: '#/components/responses/ErrorInterno'
-        '503':
-          $ref: '#/components/responses/SolicitudesNoResponde'
-
-  /api/v1/evaluaciones:
     post:
-      tags: [Evaluaciones]
-      summary: Registra la evaluación de un miembro del tribunal
+      tags: [Asignaciones]
+      summary: Registra la asignación de una predefensa
       description: |
-        Rol TRIBUNAL, solo si el docente está en el tribunal del expediente (HU-08). Cada docente tiene una evaluación
-        por expediente. Si repite el mismo envío, por ejemplo porque se cortó la conexión, recibe la que ya existe con 200.
-      operationId: registrarEvaluacion
+        Cada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la
+        conexión, la respuesta es 200 con la asignación que ya existe.
+      operationId: registrarAsignacion
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EvaluacionNueva'
+              $ref: '#/components/schemas/AsignacionNueva'
             example:
               solicitudId: 12
-              notas:
-                - criterio: Contenido del informe
-                  puntaje: 3.6
-                - criterio: Exposición
-                  puntaje: 2.8
-                - criterio: Respuestas al tribunal
-                  puntaje: 2.7
-              observaciones: Ampliar las pruebas de carga antes de la sustentación final.
+              fecha: '2027-03-03T14:00:00Z'
+              sala: Laboratorio 3
+              tutor:
+                id: 14
+                nombre: Pablo Cedeño
+                correo: pablo.cedeno@uteq.edu.ec
+              tribunal:
+                presidente:
+                  id: 7
+                  nombre: Carla Mendoza
+                  correo: carla.mendoza@uteq.edu.ec
+                miembros:
+                  - id: 9
+                    nombre: Jorge Salazar
+                    correo: jorge.salazar@uteq.edu.ec
+                  - id: 11
+                    nombre: Elena Rivas
+                    correo: elena.rivas@uteq.edu.ec
       responses:
         '200':
-          description: El docente ya había enviado esta misma evaluación. No se crea otra.
+          description: Esta misma asignación ya estaba registrada. No se crea otra.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RespuestaEvaluacion'
+                $ref: '#/components/schemas/RespuestaAsignacion'
               example:
                 status: success
-                message: La evaluación ya estaba registrada
-                timestamp: '2027-03-03T14:46:02Z'
+                message: La asignación ya estaba registrada
+                timestamp: '2027-02-22T15:10:58Z'
                 data:
-                  id: 48
+                  id: 21
                   solicitudId: 12
-                  docente:
-                    id: 7
-                    nombre: Carla Mendoza
-                    correo: carla.mendoza@uteq.edu.ec
-                  notas:
-                    - criterio: Contenido del informe
-                      puntaje: 3.6
-                    - criterio: Exposición
-                      puntaje: 2.8
-                    - criterio: Respuestas al tribunal
-                      puntaje: 2.7
-                  calificacion: 9.1
-                  observaciones: Ampliar las pruebas de carga antes de la sustentación final.
-                  creadaEn: '2027-03-03T14:45:30Z'
-                  actualizadaEn: '2027-03-03T14:45:30Z'
+                  fecha: '2027-03-03T14:00:00Z'
+                  sala: Laboratorio 3
+                  tutor:
+                    id: 14
+                    nombre: Pablo Cedeño
+                    correo: pablo.cedeno@uteq.edu.ec
+                  tribunal:
+                    presidente:
+                      id: 7
+                      nombre: Carla Mendoza
+                      correo: carla.mendoza@uteq.edu.ec
+                    miembros:
+                      - id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      - id: 11
+                        nombre: Elena Rivas
+                        correo: elena.rivas@uteq.edu.ec
+                  creadaEn: '2027-02-22T15:10:30Z'
+                  actualizadaEn: '2027-02-22T15:10:30Z'
         '201':
-          description: Evaluación registrada
+          description: Asignación registrada
           headers:
             Location:
-              description: Ruta de la evaluación creada
+              description: Ruta de la asignación nueva
               schema:
                 type: string
-                example: /api/v1/evaluaciones/48
+                example: /api/v1/asignaciones/21
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RespuestaEvaluacion'
+                $ref: '#/components/schemas/RespuestaAsignacion'
               example:
                 status: success
-                message: Evaluación registrada
-                timestamp: '2027-03-03T14:45:30Z'
+                message: Asignación registrada
+                timestamp: '2027-02-22T15:10:30Z'
                 data:
-                  id: 48
+                  id: 21
                   solicitudId: 12
-                  docente:
-                    id: 7
-                    nombre: Carla Mendoza
-                    correo: carla.mendoza@uteq.edu.ec
-                  notas:
-                    - criterio: Contenido del informe
-                      puntaje: 3.6
-                    - criterio: Exposición
-                      puntaje: 2.8
-                    - criterio: Respuestas al tribunal
-                      puntaje: 2.7
-                  calificacion: 9.1
-                  observaciones: Ampliar las pruebas de carga antes de la sustentación final.
-                  creadaEn: '2027-03-03T14:45:30Z'
-                  actualizadaEn: '2027-03-03T14:45:30Z'
+                  fecha: '2027-03-03T14:00:00Z'
+                  sala: Laboratorio 3
+                  tutor:
+                    id: 14
+                    nombre: Pablo Cedeño
+                    correo: pablo.cedeno@uteq.edu.ec
+                  tribunal:
+                    presidente:
+                      id: 7
+                      nombre: Carla Mendoza
+                      correo: carla.mendoza@uteq.edu.ec
+                    miembros:
+                      - id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      - id: 11
+                        nombre: Elena Rivas
+                        correo: elena.rivas@uteq.edu.ec
+                  creadaEn: '2027-02-22T15:10:30Z'
+                  actualizadaEn: '2027-02-22T15:10:30Z'
         '400':
-          $ref: '#/components/responses/EvaluacionInvalida'
+          $ref: '#/components/responses/AsignacionInvalida'
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
           $ref: '#/components/responses/SinPermiso'
         '404':
-          $ref: '#/components/responses/ExpedienteNoExiste'
+          $ref: '#/components/responses/SolicitudNoExiste'
         '409':
           description: |
-            No se puede calificar: falta el informe o el reporte de URKUND, el porcentaje pasa de 20, o el docente ya
-            registró una evaluación distinta para este expediente (se cambia con PUT).
+            La sala está ocupada a esa hora, un docente ya está en otro tribunal a esa hora, o la solicitud ya tiene una
+            asignación distinta (se cambia con PUT).
           content:
             application/json:
               schema:
@@ -239,50 +230,55 @@ paths:
               example:
                 status: error
                 data: null
-                message: Ya registraste una evaluación del expediente 12. Para cambiarla, usa PUT
-                timestamp: '2027-03-03T14:50:00Z'
+                message: La sala Laboratorio 3 ya está ocupada a esa hora
+                timestamp: '2027-02-22T15:09:40Z'
         '500':
           $ref: '#/components/responses/ErrorInterno'
         '503':
-          $ref: '#/components/responses/SolicitudesNoResponde'
+          $ref: '#/components/responses/BaseNoConfirma'
 
-  /api/v1/evaluaciones/{evaluacionId}:
+  /api/v1/asignaciones/{asignacionId}:
     get:
-      tags: [Evaluaciones]
-      summary: Consulta una evaluación
-      description: Rol TRIBUNAL, solo el docente que la registró (HU-08).
-      operationId: consultarEvaluacion
+      tags: [Asignaciones]
+      summary: Consulta una asignación
+      description: Devuelve los datos vigentes de la asignación (HU-06).
+      operationId: consultarAsignacion
       parameters:
-        - $ref: '#/components/parameters/EvaluacionId'
+        - $ref: '#/components/parameters/AsignacionId'
       responses:
         '200':
-          description: La evaluación con sus datos vigentes
+          description: La asignación
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RespuestaEvaluacion'
+                $ref: '#/components/schemas/RespuestaAsignacion'
               example:
                 status: success
-                message: Evaluación
-                timestamp: '2027-03-03T14:50:00Z'
+                message: Asignación
+                timestamp: '2027-02-22T15:12:40Z'
                 data:
-                  id: 48
+                  id: 21
                   solicitudId: 12
-                  docente:
-                    id: 7
-                    nombre: Carla Mendoza
-                    correo: carla.mendoza@uteq.edu.ec
-                  notas:
-                    - criterio: Contenido del informe
-                      puntaje: 3.6
-                    - criterio: Exposición
-                      puntaje: 2.8
-                    - criterio: Respuestas al tribunal
-                      puntaje: 2.7
-                  calificacion: 9.1
-                  observaciones: Ampliar las pruebas de carga antes de la sustentación final.
-                  creadaEn: '2027-03-03T14:45:30Z'
-                  actualizadaEn: '2027-03-03T14:45:30Z'
+                  fecha: '2027-03-03T14:00:00Z'
+                  sala: Laboratorio 3
+                  tutor:
+                    id: 14
+                    nombre: Pablo Cedeño
+                    correo: pablo.cedeno@uteq.edu.ec
+                  tribunal:
+                    presidente:
+                      id: 7
+                      nombre: Carla Mendoza
+                      correo: carla.mendoza@uteq.edu.ec
+                    miembros:
+                      - id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      - id: 11
+                        nombre: Elena Rivas
+                        correo: elena.rivas@uteq.edu.ec
+                  creadaEn: '2027-02-22T15:10:30Z'
+                  actualizadaEn: '2027-02-22T15:10:30Z'
         '400':
           $ref: '#/components/responses/IdInvalido'
         '401':
@@ -290,188 +286,87 @@ paths:
         '403':
           $ref: '#/components/responses/SinPermiso'
         '404':
-          $ref: '#/components/responses/EvaluacionNoExiste'
+          $ref: '#/components/responses/AsignacionNoExiste'
         '500':
           $ref: '#/components/responses/ErrorInterno'
     put:
-      tags: [Evaluaciones]
-      summary: Modifica una evaluación
+      tags: [Asignaciones]
+      summary: Modifica una asignación
       description: |
-        Rol TRIBUNAL, solo el docente que la registró. Reemplaza las notas y las observaciones, y el cambio queda en la
-        bitácora (HU-08).
-      operationId: modificarEvaluacion
+        Reemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale
+        del token, la fecha, el valor anterior y el valor nuevo (HU-06).
+      operationId: modificarAsignacion
       parameters:
-        - $ref: '#/components/parameters/EvaluacionId'
+        - $ref: '#/components/parameters/AsignacionId'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EvaluacionCambio'
+              $ref: '#/components/schemas/DatosAsignacion'
             example:
-              notas:
-                - criterio: Contenido del informe
-                  puntaje: 3.8
-                - criterio: Exposición
-                  puntaje: 2.8
-                - criterio: Respuestas al tribunal
-                  puntaje: 2.7
-              observaciones: Ampliar las pruebas de carga antes de la sustentación final.
+              fecha: '2027-03-03T14:00:00Z'
+              sala: Laboratorio 4
+              tutor:
+                id: 14
+                nombre: Pablo Cedeño
+                correo: pablo.cedeno@uteq.edu.ec
+              tribunal:
+                presidente:
+                  id: 7
+                  nombre: Carla Mendoza
+                  correo: carla.mendoza@uteq.edu.ec
+                miembros:
+                  - id: 9
+                    nombre: Jorge Salazar
+                    correo: jorge.salazar@uteq.edu.ec
+                  - id: 11
+                    nombre: Elena Rivas
+                    correo: elena.rivas@uteq.edu.ec
       responses:
         '200':
-          description: Evaluación modificada
+          description: Asignación modificada
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RespuestaEvaluacion'
+                $ref: '#/components/schemas/RespuestaAsignacion'
               example:
                 status: success
-                message: Evaluación modificada
-                timestamp: '2027-03-03T15:02:11Z'
+                message: Asignación modificada
+                timestamp: '2027-02-24T13:20:00Z'
                 data:
-                  id: 48
+                  id: 21
                   solicitudId: 12
-                  docente:
-                    id: 7
-                    nombre: Carla Mendoza
-                    correo: carla.mendoza@uteq.edu.ec
-                  notas:
-                    - criterio: Contenido del informe
-                      puntaje: 3.8
-                    - criterio: Exposición
-                      puntaje: 2.8
-                    - criterio: Respuestas al tribunal
-                      puntaje: 2.7
-                  calificacion: 9.3
-                  observaciones: Ampliar las pruebas de carga antes de la sustentación final.
-                  creadaEn: '2027-03-03T14:45:30Z'
-                  actualizadaEn: '2027-03-03T15:02:11Z'
+                  fecha: '2027-03-03T14:00:00Z'
+                  sala: Laboratorio 4
+                  tutor:
+                    id: 14
+                    nombre: Pablo Cedeño
+                    correo: pablo.cedeno@uteq.edu.ec
+                  tribunal:
+                    presidente:
+                      id: 7
+                      nombre: Carla Mendoza
+                      correo: carla.mendoza@uteq.edu.ec
+                    miembros:
+                      - id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      - id: 11
+                        nombre: Elena Rivas
+                        correo: elena.rivas@uteq.edu.ec
+                  creadaEn: '2027-02-22T15:10:30Z'
+                  actualizadaEn: '2027-02-24T13:20:00Z'
         '400':
-          $ref: '#/components/responses/EvaluacionInvalida'
+          $ref: '#/components/responses/AsignacionInvalida'
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
           $ref: '#/components/responses/SinPermiso'
         '404':
-          $ref: '#/components/responses/EvaluacionNoExiste'
-        '500':
-          $ref: '#/components/responses/ErrorInterno'
-
-  /api/v1/actas:
-    post:
-      tags: [Actas]
-      summary: Genera el acta de una predefensa
-      description: |
-        Rol COORDINADOR (HU-09). El acta sale de las tres calificaciones vigentes, leídas de la base primaria. Si ya existe
-        un acta con esas mismas calificaciones, la devuelve con 200. Si alguna cambió, genera un acta nueva.
-      operationId: generarActa
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ActaNueva'
-            example:
-              solicitudId: 12
-      responses:
-        '200':
-          description: Ya existe un acta con las calificaciones vigentes. No se genera otra.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RespuestaActa'
-              example:
-                status: success
-                message: El acta ya estaba generada con las calificaciones vigentes
-                timestamp: '2027-03-03T15:31:40Z'
-                data:
-                  id: 9
-                  solicitudId: 12
-                  titulo: Sistema de reservas de laboratorios
-                  estudiante:
-                    id: 31
-                    nombre: Ana Torres
-                    correo: ana.torres@uteq.edu.ec
-                  fecha: '2027-03-03'
-                  calificaciones:
-                    - docente:
-                        id: 7
-                        nombre: Carla Mendoza
-                        correo: carla.mendoza@uteq.edu.ec
-                      rol: PRESIDENTE
-                      calificacion: 9.3
-                      observaciones: Ampliar las pruebas de carga antes de la sustentación final.
-                    - docente:
-                        id: 11
-                        nombre: Jorge Zambrano
-                        correo: jorge.zambrano@uteq.edu.ec
-                      rol: MIEMBRO
-                      calificacion: 8.9
-                      observaciones: Corregir las citas del capítulo 2.
-                    - docente:
-                        id: 16
-                        nombre: Elena Cedeño
-                        correo: elena.cedeno@uteq.edu.ec
-                      rol: MIEMBRO
-                      calificacion: 9.0
-                      observaciones: ''
-        '201':
-          description: Acta generada
-          headers:
-            Location:
-              description: Ruta del acta generada
-              schema:
-                type: string
-                example: /api/v1/actas/9
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RespuestaActa'
-              example:
-                status: success
-                message: Acta generada
-                timestamp: '2027-03-03T15:30:05Z'
-                data:
-                  id: 9
-                  solicitudId: 12
-                  titulo: Sistema de reservas de laboratorios
-                  estudiante:
-                    id: 31
-                    nombre: Ana Torres
-                    correo: ana.torres@uteq.edu.ec
-                  fecha: '2027-03-03'
-                  calificaciones:
-                    - docente:
-                        id: 7
-                        nombre: Carla Mendoza
-                        correo: carla.mendoza@uteq.edu.ec
-                      rol: PRESIDENTE
-                      calificacion: 9.3
-                      observaciones: Ampliar las pruebas de carga antes de la sustentación final.
-                    - docente:
-                        id: 11
-                        nombre: Jorge Zambrano
-                        correo: jorge.zambrano@uteq.edu.ec
-                      rol: MIEMBRO
-                      calificacion: 8.9
-                      observaciones: Corregir las citas del capítulo 2.
-                    - docente:
-                        id: 16
-                        nombre: Elena Cedeño
-                        correo: elena.cedeno@uteq.edu.ec
-                      rol: MIEMBRO
-                      calificacion: 9.0
-                      observaciones: ''
-        '400':
-          $ref: '#/components/responses/ActaInvalida'
-        '401':
-          $ref: '#/components/responses/NoAutenticado'
-        '403':
-          $ref: '#/components/responses/SinPermiso'
-        '404':
-          $ref: '#/components/responses/ExpedienteNoExiste'
+          $ref: '#/components/responses/AsignacionNoExiste'
         '409':
-          description: Todavía no están las tres evaluaciones
+          description: La sala está ocupada a esa hora, o un docente ya está en otro tribunal a esa hora
           content:
             application/json:
               schema:
@@ -479,69 +374,89 @@ paths:
               example:
                 status: error
                 data: null
-                message: El expediente 12 tiene 2 de 3 evaluaciones
-                timestamp: '2027-03-03T15:10:00Z'
+                message: Carla Mendoza ya está en otro tribunal a esa hora
+                timestamp: '2027-02-24T13:18:05Z'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/BaseNoConfirma'
 
-  /api/v1/actas/{actaId}:
+  /api/v1/asignaciones/{asignacionId}/cambios:
     get:
-      tags: [Actas]
-      summary: Consulta un acta
-      description: Rol COORDINADOR, o TRIBUNAL si el docente está en el tribunal del expediente (HU-09).
-      operationId: consultarActa
+      tags: [Cambios]
+      summary: Lista los cambios de una asignación
+      description: Devuelve el historial, del cambio más reciente al más antiguo (HU-06).
+      operationId: listarCambios
       parameters:
-        - $ref: '#/components/parameters/ActaId'
+        - $ref: '#/components/parameters/AsignacionId'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
       responses:
         '200':
-          description: El acta
+          description: Una página de cambios. Si la asignación no se ha modificado, la página 1 llega vacía.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RespuestaActa'
+                $ref: '#/components/schemas/RespuestaCambios'
               example:
                 status: success
-                message: Acta
-                timestamp: '2027-03-03T15:35:00Z'
+                message: Cambios de la asignación
+                timestamp: '2027-02-24T13:25:00Z'
                 data:
-                  id: 9
-                  solicitudId: 12
-                  titulo: Sistema de reservas de laboratorios
-                  estudiante:
-                    id: 31
-                    nombre: Ana Torres
-                    correo: ana.torres@uteq.edu.ec
-                  fecha: '2027-03-03'
-                  calificaciones:
-                    - docente:
-                        id: 7
-                        nombre: Carla Mendoza
-                        correo: carla.mendoza@uteq.edu.ec
-                      rol: PRESIDENTE
-                      calificacion: 9.3
-                      observaciones: Ampliar las pruebas de carga antes de la sustentación final.
-                    - docente:
-                        id: 11
-                        nombre: Jorge Zambrano
-                        correo: jorge.zambrano@uteq.edu.ec
-                      rol: MIEMBRO
-                      calificacion: 8.9
-                      observaciones: Corregir las citas del capítulo 2.
-                    - docente:
-                        id: 16
-                        nombre: Elena Cedeño
-                        correo: elena.cedeno@uteq.edu.ec
-                      rol: MIEMBRO
-                      calificacion: 9.0
-                      observaciones: ''
+                  elementos:
+                    - id: 5
+                      responsableId: 3
+                      fecha: '2027-02-24T13:20:00Z'
+                      valorAnterior:
+                        fecha: '2027-03-03T14:00:00Z'
+                        sala: Laboratorio 3
+                        tutor:
+                          id: 14
+                          nombre: Pablo Cedeño
+                          correo: pablo.cedeno@uteq.edu.ec
+                        tribunal:
+                          presidente:
+                            id: 7
+                            nombre: Carla Mendoza
+                            correo: carla.mendoza@uteq.edu.ec
+                          miembros:
+                            - id: 9
+                              nombre: Jorge Salazar
+                              correo: jorge.salazar@uteq.edu.ec
+                            - id: 11
+                              nombre: Elena Rivas
+                              correo: elena.rivas@uteq.edu.ec
+                      valorNuevo:
+                        fecha: '2027-03-03T14:00:00Z'
+                        sala: Laboratorio 4
+                        tutor:
+                          id: 14
+                          nombre: Pablo Cedeño
+                          correo: pablo.cedeno@uteq.edu.ec
+                        tribunal:
+                          presidente:
+                            id: 7
+                            nombre: Carla Mendoza
+                            correo: carla.mendoza@uteq.edu.ec
+                          miembros:
+                            - id: 9
+                              nombre: Jorge Salazar
+                              correo: jorge.salazar@uteq.edu.ec
+                            - id: 11
+                              nombre: Elena Rivas
+                              correo: elena.rivas@uteq.edu.ec
+                  pagina: 1
+                  tamano: 10
+                  totalElementos: 1
+                  totalPaginas: 1
         '400':
-          $ref: '#/components/responses/IdInvalido'
+          $ref: '#/components/responses/PaginacionInvalida'
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
           $ref: '#/components/responses/SinPermiso'
         '404':
-          $ref: '#/components/responses/ActaNoExiste'
+          $ref: '#/components/responses/CambiosNoExisten'
         '500':
           $ref: '#/components/responses/ErrorInterno'
 
@@ -567,7 +482,7 @@ components:
     Tamano:
       name: tamano
       in: query
-      description: Expedientes por página
+      description: Elementos por página
       schema:
         type: integer
         format: int32
@@ -575,34 +490,18 @@ components:
         maximum: 50
         default: 10
       example: 10
-    SolicitudId:
-      name: solicitudId
+    AsignacionId:
+      name: asignacionId
       in: path
       required: true
-      description: Id de la solicitud en Solicitudes y documentos
+      description: Id de la asignación
       schema:
         $ref: '#/components/schemas/Id'
-      example: 12
-    EvaluacionId:
-      name: evaluacionId
-      in: path
-      required: true
-      description: Id de la evaluación
-      schema:
-        $ref: '#/components/schemas/Id'
-      example: 48
-    ActaId:
-      name: actaId
-      in: path
-      required: true
-      description: Id del acta
-      schema:
-        $ref: '#/components/schemas/Id'
-      example: 9
+      example: 21
 
   responses:
     PaginacionInvalida:
-      description: La página o el tamaño no son válidos
+      description: Un parámetro de la ruta o de la consulta no es válido
       content:
         application/json:
           schema:
@@ -611,7 +510,7 @@ components:
             status: error
             data: null
             message: 'Datos inválidos. tamano: debe estar entre 1 y 50'
-            timestamp: '2027-03-02T14:05:10Z'
+            timestamp: '2027-02-22T15:12:00Z'
     IdInvalido:
       description: El id de la ruta no es un número entero positivo
       content:
@@ -622,9 +521,9 @@ components:
             status: error
             data: null
             message: 'Datos inválidos. El id debe ser un número entero positivo'
-            timestamp: '2027-03-03T13:50:22Z'
-    EvaluacionInvalida:
-      description: Falta un campo obligatorio, un valor no es válido o los puntajes suman más de 10
+            timestamp: '2027-02-22T15:12:40Z'
+    AsignacionInvalida:
+      description: Falta un campo, un valor no es válido, o el tribunal no tiene un presidente y dos miembros distintos
       content:
         application/json:
           schema:
@@ -632,19 +531,8 @@ components:
           example:
             status: error
             data: null
-            message: 'Datos inválidos. notas: los puntajes suman más de 10'
-            timestamp: '2027-03-03T14:45:30Z'
-    ActaInvalida:
-      description: Falta el id de la solicitud o no es válido
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          example:
-            status: error
-            data: null
-            message: 'Datos inválidos. solicitudId: es obligatorio'
-            timestamp: '2027-03-03T15:30:05Z'
+            message: 'Datos inválidos. tribunal.miembros: deben ser dos'
+            timestamp: '2027-02-22T15:08:12Z'
     NoAutenticado:
       description: Falta el token, venció o no es válido
       content:
@@ -655,9 +543,9 @@ components:
             status: error
             data: null
             message: Falta el token o no es válido
-            timestamp: '2027-03-03T13:50:22Z'
+            timestamp: '2027-02-22T15:12:00Z'
     SinPermiso:
-      description: El rol del token no permite la operación, o el docente no tiene acceso a ese dato
+      description: El rol del token no es COORDINADOR
       content:
         application/json:
           schema:
@@ -666,7 +554,7 @@ components:
             status: error
             data: null
             message: No tienes permiso para esta operación
-            timestamp: '2027-03-03T13:50:22Z'
+            timestamp: '2027-02-22T15:12:00Z'
     PaginaNoExiste:
       description: La página pedida es mayor que la última
       content:
@@ -677,9 +565,9 @@ components:
             status: error
             data: null
             message: La página 5 no existe. La última es la 1
-            timestamp: '2027-03-02T14:05:10Z'
-    ExpedienteNoExiste:
-      description: No hay un expediente con predefensa asignada para esa solicitud
+            timestamp: '2027-02-22T15:12:00Z'
+    SolicitudNoExiste:
+      description: Cronograma no tiene esa solicitud. Las recibe de Solicitudes y documentos con el evento EstadoCambiado.
       content:
         application/json:
           schema:
@@ -687,10 +575,10 @@ components:
           example:
             status: error
             data: null
-            message: Expediente no encontrado
-            timestamp: '2027-03-03T13:50:22Z'
-    EvaluacionNoExiste:
-      description: No existe una evaluación con ese id
+            message: Solicitud no encontrada
+            timestamp: '2027-02-22T15:10:30Z'
+    AsignacionNoExiste:
+      description: No existe una asignación con ese id
       content:
         application/json:
           schema:
@@ -698,10 +586,10 @@ components:
           example:
             status: error
             data: null
-            message: Evaluación no encontrada
-            timestamp: '2027-03-03T14:50:00Z'
-    ActaNoExiste:
-      description: No existe un acta con ese id
+            message: Asignación no encontrada
+            timestamp: '2027-02-22T15:12:40Z'
+    CambiosNoExisten:
+      description: No existe una asignación con ese id, o la página pedida es mayor que la última
       content:
         application/json:
           schema:
@@ -709,8 +597,8 @@ components:
           example:
             status: error
             data: null
-            message: Acta no encontrada
-            timestamp: '2027-03-03T15:35:00Z'
+            message: Asignación no encontrada
+            timestamp: '2027-02-24T13:25:00Z'
     ErrorInterno:
       description: Falla inesperada del servicio
       content:
@@ -721,9 +609,9 @@ components:
             status: error
             data: null
             message: Error interno del servicio
-            timestamp: '2027-03-03T13:50:22Z'
-    SolicitudesNoResponde:
-      description: Solicitudes y documentos no respondió en 5 segundos, así que no se abre la rúbrica (ADR-002)
+            timestamp: '2027-02-22T15:12:00Z'
+    BaseNoConfirma:
+      description: La base de Cronograma no puede confirmar la asignación. No se guarda nada, para evitar choques de horario.
       content:
         application/json:
           schema:
@@ -731,8 +619,8 @@ components:
           example:
             status: error
             data: null
-            message: No se pudo confirmar el informe ni el reporte de URKUND. Intenta en unos minutos
-            timestamp: '2027-03-03T13:50:27Z'
+            message: No se pudo guardar la asignación. Intenta en unos minutos
+            timestamp: '2027-02-22T15:10:35Z'
 
   schemas:
     Id:
@@ -757,11 +645,11 @@ components:
         message:
           type: string
           description: Qué falló, en palabras que se le pueden mostrar al usuario
-          example: Expediente no encontrado
+          example: Asignación no encontrada
         timestamp:
           type: string
           format: date-time
-          example: '2027-03-03T13:50:22Z'
+          example: '2027-02-22T15:12:40Z'
 
     Exito:
       description: Campos comunes de las respuestas correctas. Cada una agrega su data.
@@ -773,98 +661,38 @@ components:
           enum: [success]
         message:
           type: string
-          example: Evaluación registrada
+          example: Asignación registrada
         timestamp:
           type: string
           format: date-time
-          example: '2027-03-03T14:45:30Z'
+          example: '2027-02-22T15:10:30Z'
 
-    RespuestaExpedientes:
+    RespuestaAsignaciones:
       allOf:
         - $ref: '#/components/schemas/Exito'
         - type: object
           properties:
             data:
-              $ref: '#/components/schemas/PaginaExpedientes'
-    RespuestaExpediente:
+              $ref: '#/components/schemas/PaginaAsignaciones'
+    RespuestaAsignacion:
       allOf:
         - $ref: '#/components/schemas/Exito'
         - type: object
           properties:
             data:
-              $ref: '#/components/schemas/ExpedienteDetalle'
-    RespuestaEvaluacion:
+              $ref: '#/components/schemas/Asignacion'
+    RespuestaCambios:
       allOf:
         - $ref: '#/components/schemas/Exito'
         - type: object
           properties:
             data:
-              $ref: '#/components/schemas/Evaluacion'
-    RespuestaActa:
-      allOf:
-        - $ref: '#/components/schemas/Exito'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/Acta'
+              $ref: '#/components/schemas/PaginaCambios'
 
-    Persona:
+    Paginacion:
       type: object
-      required: [id, nombre, correo]
+      required: [pagina, tamano, totalElementos, totalPaginas]
       properties:
-        id:
-          type: integer
-          format: int64
-          description: Id del usuario en auth-service
-          example: 7
-        nombre:
-          type: string
-          example: Carla Mendoza
-        correo:
-          type: string
-          format: email
-          example: carla.mendoza@uteq.edu.ec
-
-    RolTribunal:
-      type: string
-      enum: [PRESIDENTE, MIEMBRO]
-      example: PRESIDENTE
-
-    ExpedienteAsignado:
-      type: object
-      required: [solicitudId, titulo, estudiante, fechaPredefensa, sala, rol, evaluacionId]
-      properties:
-        solicitudId:
-          $ref: '#/components/schemas/Id'
-        titulo:
-          type: string
-          example: Sistema de reservas de laboratorios
-        estudiante:
-          $ref: '#/components/schemas/Persona'
-        fechaPredefensa:
-          type: string
-          format: date-time
-          example: '2027-03-03T14:00:00Z'
-        sala:
-          type: string
-          example: Laboratorio 3
-        rol:
-          $ref: '#/components/schemas/RolTribunal'
-        evaluacionId:
-          type: integer
-          format: int64
-          nullable: true
-          description: Evaluación que el docente ya registró, o null si todavía no califica
-          example: 48
-
-    PaginaExpedientes:
-      type: object
-      required: [elementos, pagina, tamano, totalElementos, totalPaginas]
-      properties:
-        elementos:
-          type: array
-          items:
-            $ref: '#/components/schemas/ExpedienteAsignado'
         pagina:
           type: integer
           format: int32
@@ -881,153 +709,129 @@ components:
           type: integer
           format: int32
           example: 1
-
-    ExpedienteDetalle:
+    PaginaAsignaciones:
       allOf:
-        - $ref: '#/components/schemas/ExpedienteAsignado'
         - type: object
-          required: [informeCargado, reporteUrkundCargado, porcentajeUrkund]
+          required: [elementos]
           properties:
-            informeCargado:
-              type: boolean
-              example: true
-            reporteUrkundCargado:
-              type: boolean
-              example: true
-            porcentajeUrkund:
-              type: number
-              format: double
-              minimum: 0
-              maximum: 100
-              nullable: true
-              description: Porcentaje de coincidencia, o null si falta el reporte
-              example: 4.5
+            elementos:
+              type: array
+              items:
+                $ref: '#/components/schemas/Asignacion'
+        - $ref: '#/components/schemas/Paginacion'
+    PaginaCambios:
+      allOf:
+        - type: object
+          required: [elementos]
+          properties:
+            elementos:
+              type: array
+              items:
+                $ref: '#/components/schemas/Cambio'
+        - $ref: '#/components/schemas/Paginacion'
 
-    NotaCriterio:
+    Docente:
       type: object
-      required: [criterio, puntaje]
+      required: [id, nombre, correo]
       properties:
-        criterio:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Id del usuario en auth-service
+          example: 7
+        nombre:
           type: string
+          minLength: 1
           maxLength: 120
-          description: Criterio de la rúbrica del tribunal
-          example: Contenido del informe
-        puntaje:
-          type: number
-          format: double
-          minimum: 0
-          maximum: 10
-          example: 3.6
-
-    EvaluacionCambio:
-      type: object
-      required: [notas]
-      properties:
-        notas:
-          type: array
-          minItems: 1
-          description: Un puntaje por criterio. La suma es la calificación, sobre 10.
-          items:
-            $ref: '#/components/schemas/NotaCriterio'
-        observaciones:
+          example: Carla Mendoza
+        correo:
           type: string
-          maxLength: 2000
-          default: ''
-          example: Ampliar las pruebas de carga antes de la sustentación final.
+          format: email
+          example: carla.mendoza@uteq.edu.ec
 
-    EvaluacionNueva:
+    Tribunal:
+      type: object
+      required: [presidente, miembros]
+      properties:
+        presidente:
+          $ref: '#/components/schemas/Docente'
+        miembros:
+          type: array
+          description: Dos docentes distintos, y distintos del presidente
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Docente'
+
+    DatosAsignacion:
+      type: object
+      required: [fecha, sala, tutor, tribunal]
+      properties:
+        fecha:
+          type: string
+          format: date-time
+          description: Fecha y hora de la predefensa, en UTC
+          example: '2027-03-03T14:00:00Z'
+        sala:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Laboratorio 3
+        tutor:
+          $ref: '#/components/schemas/Docente'
+        tribunal:
+          $ref: '#/components/schemas/Tribunal'
+
+    AsignacionNueva:
       allOf:
         - type: object
           required: [solicitudId]
           properties:
             solicitudId:
               $ref: '#/components/schemas/Id'
-        - $ref: '#/components/schemas/EvaluacionCambio'
+        - $ref: '#/components/schemas/DatosAsignacion'
 
-    Evaluacion:
+    Asignacion:
+      allOf:
+        - type: object
+          required: [id, solicitudId, creadaEn, actualizadaEn]
+          properties:
+            id:
+              type: integer
+              format: int64
+              example: 21
+            solicitudId:
+              $ref: '#/components/schemas/Id'
+            creadaEn:
+              type: string
+              format: date-time
+              example: '2027-02-22T15:10:30Z'
+            actualizadaEn:
+              type: string
+              format: date-time
+              example: '2027-02-22T15:10:30Z'
+        - $ref: '#/components/schemas/DatosAsignacion'
+
+    Cambio:
       type: object
-      required: [id, solicitudId, docente, notas, calificacion, observaciones, creadaEn, actualizadaEn]
+      required: [id, responsableId, fecha, valorAnterior, valorNuevo]
       properties:
         id:
           type: integer
           format: int64
-          example: 48
-        solicitudId:
-          $ref: '#/components/schemas/Id'
-        docente:
-          $ref: '#/components/schemas/Persona'
-        notas:
-          type: array
-          items:
-            $ref: '#/components/schemas/NotaCriterio'
-        calificacion:
-          type: number
-          format: double
-          minimum: 0
-          maximum: 10
-          description: Suma de los puntajes. La calcula el servicio.
-          example: 9.1
-        observaciones:
-          type: string
-          example: Ampliar las pruebas de carga antes de la sustentación final.
-        creadaEn:
-          type: string
-          format: date-time
-          example: '2027-03-03T14:45:30Z'
-        actualizadaEn:
-          type: string
-          format: date-time
-          example: '2027-03-03T14:45:30Z'
-
-    ActaNueva:
-      type: object
-      required: [solicitudId]
-      properties:
-        solicitudId:
-          $ref: '#/components/schemas/Id'
-
-    CalificacionActa:
-      type: object
-      required: [docente, rol, calificacion, observaciones]
-      properties:
-        docente:
-          $ref: '#/components/schemas/Persona'
-        rol:
-          $ref: '#/components/schemas/RolTribunal'
-        calificacion:
-          type: number
-          format: double
-          minimum: 0
-          maximum: 10
-          example: 9.3
-        observaciones:
-          type: string
-          example: Corregir las citas del capítulo 2.
-
-    Acta:
-      type: object
-      required: [id, solicitudId, titulo, estudiante, fecha, calificaciones]
-      properties:
-        id:
+          example: 5
+        responsableId:
           type: integer
           format: int64
-          example: 9
-        solicitudId:
-          $ref: '#/components/schemas/Id'
-        titulo:
-          type: string
-          example: Sistema de reservas de laboratorios
-        estudiante:
-          $ref: '#/components/schemas/Persona'
+          description: Id del coordinador que hizo el cambio
+          example: 3
         fecha:
           type: string
-          format: date
-          description: Fecha en que se generó el acta
-          example: '2027-03-03'
-        calificaciones:
-          type: array
-          description: Una por integrante del tribunal, el presidente y dos miembros
-          minItems: 3
-          maxItems: 3
-          items:
-            $ref: '#/components/schemas/CalificacionActa'
+          format: date-time
+          description: Momento del cambio, en UTC
+          example: '2027-02-24T13:20:00Z'
+        valorAnterior:
+          $ref: '#/components/schemas/DatosAsignacion'
+        valorNuevo:
+          $ref: '#/components/schemas/DatosAsignacion'
