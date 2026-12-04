@@ -1,0 +1,12 @@
+% Resumen de docs/adr/ADR-005-contenerizacion.md. Responsable: Mario (Líder de Desarrollo).
+\subsection{ADR-005: contenerización y tecnología de la prueba de concepto}
+
+\textbf{Decisión.} Los tres servicios se escriben en Spring Boot con Java~21. Cada uno tiene su imagen, hecha en dos etapas, y todo el sistema se levanta con Docker Compose. Solo el gateway publica un puerto.
+
+\textbf{Por qué.} El diagrama de contenedores de la entrega 1 ya decía Spring Boot, pero el esqueleto estaba en Python. Con este cambio, el código y el diagrama coinciden. Compose levanta los ocho contenedores en cualquier máquina con un solo comando, que es lo que necesitamos para desarrollar y para la demostración.
+
+\textbf{Opciones descartadas.} Seguir en Python, porque habría que cambiar el diseño de los cinco servicios. Kubernetes, porque para una sola máquina agrega trabajo y no resuelve un problema que tengamos hoy. Instalar cada servicio a mano, porque cada integrante tendría versiones distintas.
+
+\textbf{Consecuencias.} La primera compilación tarda varios minutos y hace falta Docker. Todo corre en una máquina: si se apaga, se cae el sistema completo. El esqueleto de gRPC en Python queda en el repositorio como antecedente hasta que se implemente Evaluación y actas.
+
+El registro completo está en \nolinkurl{docs/adr/ADR-005-contenerizacion.md}.

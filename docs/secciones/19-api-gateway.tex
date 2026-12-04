@@ -1,0 +1,75 @@
+\section{API Gateway}
+\label{sec:gateway}
+
+El cliente solo conoce una dirección, \nolinkurl{http://localhost:8080/api}. Detrás está Nginx, que revisa cada petición y la manda al servicio que corresponde. Es el único contenedor con un puerto publicado. La elección de Nginx está en el ADR-006 y la configuración completa en \nolinkurl{gateway/nginx.conf}.
+
+\subsection{Rutas}
+\label{sec:gateway-rutas}
+
+La tabla~\ref{tab:gateway-rutas} muestra a dónde va cada ruta. El gateway quita el prefijo \texttt{/api}: \texttt{/api/resources/7} llega al servicio como \texttt{/resources/7}.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{5.0cm} @{}}
+  \caption{Rutas del API Gateway.}
+  \label{tab:gateway-rutas} \\
+  \toprule
+  \textbf{Ruta} & \textbf{Destino} & \textbf{Token} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Ruta} & \textbf{Destino} & \textbf{Token} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \texttt{/api/auth/*} & \texttt{auth-service:8001} & El gateway no lo pide. \texttt{GET /auth/validate} lo revisa el propio servicio \\
+  \texttt{/api/resources/*} & \texttt{resource-service:8002} & Obligatorio \\
+  \texttt{/api/notifications/*} & \texttt{notification-service:8003} & Obligatorio \\
+  Cualquier otra & Ninguno & Responde 404 \\
+\end{xltabular}
+
+\subsection{Qué pasa con cada petición}
+\label{sec:gateway-orden}
+
+El código~\ref{lst:nginx-ruta} es la ruta de las solicitudes. Nginx hace tres cosas, en este orden:
+
+\begin{enumerate}
+  \item \textbf{Cuenta la petición} (\texttt{limit\_req}). Si la IP pasó del límite, responde 429.
+  \item \textbf{Pregunta por el token} (\texttt{auth\_request}). Se lo consulta a \texttt{auth-\allowbreak service}, en la ruta \texttt{GET /auth/validate}. Si el token no vale, responde 401 y la petición no llega a \texttt{resource-\allowbreak service}.
+  \item \textbf{Reenvía la petición} (\texttt{proxy\_pass}) y devuelve la respuesta al cliente.
+\end{enumerate}
+
+\lstinputlisting[language=nginx,basicstyle=\ttfamily\footnotesize,linerange={63-68,77-84},caption={Ruta de las solicitudes y consulta del token (\texttt{gateway/nginx.conf}).},label={lst:nginx-ruta},float=htbp]{../gateway/nginx.conf}
+
+El límite va antes que el token. Por eso una petición sin token también cuenta, y una avalancha de peticiones no llega a \texttt{auth-service}.
+
+\subsection{Límite de solicitudes}
+\label{sec:gateway-limite}
+
+Cada IP puede hacer 100 solicitudes por minuto. Nginx reparte ese límite en el tiempo: deja pasar una cada 0,6~segundos. Si lo dejáramos así, una página que hace cinco peticiones a la vez recibiría errores. Con \texttt{burst=100 nodelay} acepta hasta 100 de golpe y las atiende sin demora. Las que sobran reciben 429, y el mensaje le pide al usuario que espere un momento.
+
+Los estudiantes que usan la red de la universidad pueden salir con la misma IP pública y compartirían el límite. Con 10 a 12 estudiantes por periodo no debería notarse. Si pasa, hay que contar por usuario y no por IP.
+
+\subsection{Cuando un servicio no responde}
+\label{sec:gateway-caido}
+
+Nginx espera 2~segundos para conectarse y 5 para recibir la respuesta. Si se cumple el tiempo, responde 503 con el mismo formato JSON que usan los servicios. Las demás rutas siguen funcionando, salvo cuando cae \texttt{auth-service}, porque el gateway lo necesita para revisar el token (sección~\ref{sec:auth-caido}).
+
+Los nombres de los servicios están en variables y Nginx los consulta en el DNS de Docker. Así el gateway arranca aunque falte un servicio y encuentra los contenedores nuevos sin reiniciarse.
+
+\subsection{Registro de peticiones}
+\label{sec:gateway-registro}
+
+Cada petición deja una línea con la fecha y hora, la IP, el método, la ruta, el código de respuesta y cuánto tardó. Se ve con \texttt{docker compose logs gateway}. La ruta se guarda sin sus parámetros, para no dejar datos de usuarios en el registro.
+
+\subsection{¿El gateway es un cuello de botella?}
+\label{sec:gateway-cuello}
+
+Puede serlo, porque todas las peticiones pasan por él. Además, cada petición con token hace una llamada extra a \texttt{auth-service}. La sección~\ref{sec:con-sin-gateway} muestra cuánto tiempo agrega en nuestras pruebas. Para reducirlo:
+
+\begin{itemize}
+  \item guardar unos segundos la respuesta de \texttt{/auth/validate}, para no preguntar por el mismo token en cada petición. El costo es que un token anulado seguiría valiendo esos segundos;
+  \item mantener abiertas las conexiones entre Nginx y los servicios, en vez de abrir una por petición;
+  \item poner dos gateways detrás de un balanceador. También quita el punto único de falla (riesgo R03).
+\end{itemize}
+
+Con nuestra carga, 30 usuarios a la vez como máximo (RNF-05), no hace falta ninguna de las tres en esta entrega.
