@@ -82,7 +82,7 @@ public class PublicadorOutbox {
         }
     }
 
-    /** El intercambio lo declara quien publica; cada consumidor declara su propia cola. */
+    /** El intercambio se declara igual en los dos servicios; la cola, solo en el que la consume. */
     @Configuration
     static class Intercambio {
         @Bean
