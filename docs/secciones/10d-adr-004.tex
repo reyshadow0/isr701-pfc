@@ -1,0 +1,11 @@
+\subsection{ADR-004: comunicación sincrónica y asincrónica entre servicios}
+
+\textbf{Decisión.} Los avisos y los cambios de estado van por eventos en RabbitMQ. \texttt{resource-\allowbreak service} guarda cada evento en una tabla \emph{outbox}, en la misma transacción que el cambio, y después lo publica. \texttt{notification-\allowbreak service} lo recibe en su propia cola y guarda el aviso. Siguen siendo síncronas las llamadas REST que pasan por el gateway y la consulta por gRPC de Evaluación a Solicitudes (ADR-002).
+
+\textbf{Por qué.} El aviso puede tardar unos segundos, pero no se puede perder, y el coordinador tiene que poder cambiar el estado aunque Notificaciones esté caído (RNF-02).
+
+\textbf{Opciones descartadas.} Una llamada REST a \texttt{POST /notifications}, porque el cambio de estado dependería de que Notificaciones responda. Publicar en RabbitMQ sin tabla \emph{outbox}, porque el evento se pierde si el servicio o el broker caen justo después de guardar. Apache Kafka, porque es más pesado de levantar y la carga es de 10 a 12 estudiantes por periodo.
+
+\textbf{Consecuencias.} Hay un contenedor más que vigilar. Un evento puede llegar dos veces, así que el consumidor descarta los repetidos. Los mensajes que fallan tres veces quedan en una cola aparte que alguien tiene que revisar.
+
+El registro completo está en \nolinkurl{docs/adr/ADR-004-comunicacion.md}.

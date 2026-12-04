@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EstadoCambiado",
+  "description": "Evento que publica resource-service cuando se crea una solicitud o cambia su estado. Intercambio presus.eventos, clave solicitud.estado-cambiado.",
+  "type": "object",
+  "required": ["eventoId", "tipo", "version", "ocurridoEn", "solicitudId", "estudianteId", "estadoAnterior", "estadoNuevo", "observacion"],
+  "properties": {
+    "eventoId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifica el evento. El consumidor lo usa para descartar repetidos."
+    },
+    "tipo": { "const": "EstadoCambiado" },
+    "version": {
+      "const": 1,
+      "description": "Sube cuando se quita o se renombra un campo."
+    },
+    "ocurridoEn": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Momento del cambio, en UTC."
+    },
+    "solicitudId": { "type": "integer", "minimum": 1 },
+    "estudianteId": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Dueño de la solicitud y destinatario del aviso."
+    },
+    "estadoAnterior": {
+      "enum": ["REGISTRADA", "EN_REVISION", "OBSERVADA", null],
+      "description": "Es null cuando la solicitud se acaba de crear."
+    },
+    "estadoNuevo": { "enum": ["REGISTRADA", "EN_REVISION", "APROBADA", "OBSERVADA"] },
+    "observacion": {
+      "type": ["string", "null"],
+      "maxLength": 500,
+      "description": "Obligatoria cuando estadoNuevo es OBSERVADA."
+    }
+  },
+  "if": { "properties": { "estadoNuevo": { "const": "OBSERVADA" } } },
+  "then": { "properties": { "observacion": { "type": "string", "pattern": "\\S" } } }
+}
