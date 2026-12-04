@@ -1,0 +1,78 @@
+\section{Contenerización}
+\label{sec:contenerizacion}
+
+El sistema se levanta con \texttt{docker compose up -{}-build}. Son ocho contenedores: el gateway, tres servicios, tres bases PostgreSQL y RabbitMQ. Aquí explicamos por qué lo armamos así; la decisión está en el ADR-005 y los pasos para levantarlo, en el \nolinkurl{README.md}.
+
+\subsection{Un Dockerfile por servicio, en dos etapas}
+\label{sec:dockerfile}
+
+Los tres servicios usan el mismo Dockerfile, con su puerto y su \texttt{.jar} (código~\ref{lst:dockerfile}). La primera etapa compila con Maven y el JDK. La segunda empieza de cero con una imagen que solo trae el entorno de ejecución de Java (JRE) y copia el \texttt{.jar}. La imagen final no lleva Maven, ni el compilador, ni el código fuente.
+
+\lstinputlisting[language=docker,basicstyle=\ttfamily\footnotesize,caption={Dockerfile de \texttt{resource-service}.},label={lst:dockerfile},float=htbp]{../src/resource-service/Dockerfile}
+
+Otras dos decisiones del archivo:
+\begin{itemize}
+  \item \textbf{El \texttt{pom.xml} se copia antes que el código.} Docker guarda cada paso. Mientras no cambien las dependencias, no las vuelve a descargar.
+  \item \textbf{El servicio corre con un usuario sin privilegios} (\texttt{USER app}). Si alguien logra entrar al contenedor, no es administrador.
+\end{itemize}
+
+\subsection{Redes}
+\label{sec:redes}
+
+Cada contenedor está solo en las redes que necesita (tabla~\ref{tab:redes}). Docker no deja que dos contenedores se hablen si no comparten una red, así que \texttt{notification-service} no puede abrir la base de solicitudes aunque alguien le dé la contraseña. Eso hace cumplir la regla de una base por servicio (ADR-003).
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}p{4.6cm} @{}}
+  \caption{Redes de Docker Compose.}
+  \label{tab:redes} \\
+  \toprule
+  \textbf{Red} & \textbf{Quién está} & \textbf{Para qué} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Red} & \textbf{Quién está} & \textbf{Para qué} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \texttt{publica} & Gateway & Publicar el puerto 8080 \\
+  \texttt{interna} & Gateway, los tres servicios y RabbitMQ & Llamadas HTTP y eventos. No tiene salida a internet \\
+  \texttt{datos-usuarios} & \texttt{auth-service} y su base & Que nadie más llegue a esa base \\
+  \texttt{datos-solicitudes} & \texttt{resource-service} y su base & Lo mismo \\
+  \texttt{datos-notificaciones} & \texttt{notification-service} y su base & Lo mismo \\
+\end{xltabular}
+
+\subsection{Datos y contraseñas}
+\label{sec:volumenes-secretos}
+
+Cada base y RabbitMQ guardan sus datos en un volumen con nombre. Con \texttt{docker compose down} se borran los contenedores, pero los datos quedan. Para borrarlos hay que pedirlo con \texttt{down -v}.
+
+Las contraseñas están en un archivo \texttt{.env} que no se sube al repositorio. Se sube \texttt{.env.example}, con los mismos nombres y valores de ejemplo. Si falta una variable, Compose se detiene y dice cuál es, en vez de arrancar con una contraseña vacía.
+
+\subsection{Orden de arranque}
+\label{sec:orden-arranque}
+
+Un contenedor puede estar encendido y todavía no responder. Por eso cada uno tiene un \emph{healthcheck} y los demás esperan a que esté sano (\texttt{condition: service\_healthy}):
+
+\begin{enumerate}
+  \item las tres bases y RabbitMQ;
+  \item \texttt{auth-service};
+  \item \texttt{resource-service} y \texttt{notification-service};
+  \item el gateway.
+\end{enumerate}
+
+El orden solo cuenta al arrancar. Si después se cae una base, su servicio sigue encendido y se recupera cuando la base vuelve (prueba P-17).
+
+\subsection{¿Cómo se escala \texttt{resource-service} a tres réplicas?}
+\label{sec:replicas}
+
+Con una opción de Compose:
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,caption={Tres réplicas de \texttt{resource-service}.},label={lst:replicas},float=htbp]
+docker compose up -d --scale resource-service=3
+\end{lstlisting}
+
+Funciona porque el servicio no tiene un nombre de contenedor fijo ni publica un puerto, que chocaría entre las réplicas. Tampoco guarda sesiones, así que cualquier réplica puede atender cualquier petición.
+
+\textbf{¿Qué cambia en Nginx?} Para repartir la carga, nada. El DNS de Docker responde con las direcciones de las tres réplicas y Nginx reparte las peticiones entre ellas. Lo probamos con 60 peticiones (\nolinkurl{pruebas/replicas.ps1}) y las réplicas atendieron 16, 19 y 25. Si una falla, Nginx prueba con otra. Lo que falta es que deje de usar por un rato la que está fallando. Para eso hay que declarar las réplicas en un bloque \texttt{upstream} con \texttt{max\_fails} y \texttt{fail\_timeout} (sección~\ref{sec:circuit-breaker}).
+
+Quedan dos límites. Las tres réplicas usan la misma base, que pasa a ser el cuello de botella. Y dos réplicas pueden publicar el mismo evento de la tabla \emph{outbox}; el aviso no se repite porque \texttt{notification-service} descarta los duplicados (ADR-004).
