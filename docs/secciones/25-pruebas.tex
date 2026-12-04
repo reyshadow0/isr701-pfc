@@ -1,0 +1,114 @@
+\section{Pruebas y resultados}
+\label{sec:pruebas}
+
+El plan completo está en \nolinkurl{pruebas/PLAN-PRUEBAS.md}. Las tablas de esta sección las escribe \nolinkurl{pruebas/medir.ps1}, que corre los casos contra el sistema levantado con Docker Compose.
+
+% Estos archivos los crea pruebas/medir.ps1. No se editan a mano.
+\InputIfFileExists{secciones/resultados/cifras.tex}{}{}
+\InputIfFileExists{secciones/resultados/flujos.tex}{}{}
+\InputIfFileExists{secciones/resultados/fallos.tex}{}{}
+\InputIfFileExists{secciones/resultados/gateway.tex}{}{}
+\providecommand{\MedFecha}{[falta correr medir.ps1]}
+\providecommand{\MedMaquina}{[falta]}
+\providecommand{\MedCorridas}{[falta]}
+\providecommand{\MedPorCorrida}{[falta]}
+\providecommand{\MedGateway}{[falta]}
+\providecommand{\MedErrores}{[falta]}
+\providecommand{\MedActualizar}{[falta]}
+\providecommand{\MedSiguen}{[falta]}
+\providecommand{\FilasFlujos}{Falta & & & & & \\}
+\providecommand{\FilasFallos}{Falta & & & \\}
+\providecommand{\FilasGateway}{Falta & & & & \\}
+
+\textbf{Cuándo y dónde.} \MedFecha, en la máquina \texttt{\MedMaquina}. El cliente y los contenedores estaban en la misma máquina, así que los tiempos no incluyen una red real.
+
+\subsection{Los tres flujos de la guía}
+\label{sec:pruebas-flujos}
+
+El flujo 1 es el registro y el inicio de sesión (P-01 a P-05). El 2 usa las solicitudes sin token y con token (P-06 a P-11). El 3 crea una solicitud y espera el aviso (P-12). La tabla~\ref{tab:resultados-flujos} muestra el resultado. La latencia es la mediana de \MedCorridas{} corridas.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{2.0cm} @{}}
+  \caption{Resultados de los tres flujos, a través del gateway.}
+  \label{tab:resultados-flujos} \\
+  \toprule
+  \textbf{Caso} & \textbf{Endpoint} & \textbf{Método} & \textbf{Código esperado} & \textbf{Código obtenido} & \textbf{Latencia (ms)} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Caso} & \textbf{Endpoint} & \textbf{Método} & \textbf{Código esperado} & \textbf{Código obtenido} & \textbf{Latencia (ms)} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \FilasFlujos
+\end{xltabular}
+
+El registro y el inicio de sesión tardan más que una consulta porque BCrypt es lento a propósito: así cuesta más adivinar una contraseña. En P-12, el tiempo es lo que tarda en aparecer el aviso. \texttt{resource-service} revisa los eventos pendientes cada segundo, y por eso no es inmediato.
+
+\subsection{Límite de solicitudes y servicios caídos}
+\label{sec:pruebas-fallos}
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{4.5cm} >{\raggedright\arraybackslash}p{4.5cm} @{}}
+  \caption{Pruebas del gateway y de resiliencia.}
+  \label{tab:resultados-fallos} \\
+  \toprule
+  \textbf{Caso} & \textbf{Qué se hizo} & \textbf{Resultado esperado} & \textbf{Resultado obtenido} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Caso} & \textbf{Qué se hizo} & \textbf{Resultado esperado} & \textbf{Resultado obtenido} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \FilasFallos
+\end{xltabular}
+
+\subsection{Con y sin API Gateway}
+\label{sec:con-sin-gateway}
+
+Para comparar (P-14) publicamos \texttt{resource-service} en un puerto, solo durante la prueba, y quitamos el límite de solicitudes. Hicimos \MedCorridas{} corridas de \MedPorCorrida{} peticiones \texttt{GET /resources} por cada camino, alternando una y una. La tabla~\ref{tab:resultados-gateway} muestra la mediana y el percentil~95 (p95): 95 de cada 100 peticiones tardaron eso o menos. Respuestas con error: \MedErrores.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{2.9cm} @{}}
+  \caption{Latencia en milisegundos, con gateway y directo al servicio.}
+  \label{tab:resultados-gateway} \\
+  \toprule
+  \textbf{Corrida} & \textbf{Con gateway, mediana} & \textbf{Con gateway, p95} & \textbf{Directo, mediana} & \textbf{Directo, p95} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Corrida} & \textbf{Con gateway, mediana} & \textbf{Con gateway, p95} & \textbf{Directo, mediana} & \textbf{Directo, p95} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \FilasGateway
+\end{xltabular}
+
+La mediana por el gateway fue \MedGateway{}~ms mayor que la mediana del acceso directo. El recorrido por Nginx incluye el reenvío de la petición y la validación del token con \texttt{auth-service}. Las mediciones corresponden a peticiones secuenciales de un solo cliente en la misma máquina. Para evaluar la saturación del gateway se requiere la prueba con los 30 usuarios concurrentes del RNF-05. La sección~\ref{sec:gateway-cuello} describe medidas para reducir la latencia del gateway.
+
+\subsection{Actualizar un servicio sin detener los demás}
+\label{sec:actualizar}
+
+Recreamos el contenedor de \texttt{notification-service} tres veces para simular una actualización. La mediana entre el inicio de la recreación y la primera respuesta exitosa de Notificaciones fue de \MedActualizar{}~s. Durante esos tres intervalos, \MedSiguen{} consultas a \texttt{resource-service} devolvieron HTTP~200.
+
+\subsection{Capturas}
+\label{sec:pruebas-capturas}
+
+Las capturas están en \nolinkurl{evidencias/capturas/} y muestran el usuario, la máquina y la fecha.
+
+\newcommand{\capturaedos}[2]{%
+  \IfFileExists{../evidencias/capturas/#1.png}{%
+    \begin{figure}[htbp]
+      \centering
+      \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{../evidencias/capturas/#1.png}
+      \caption{#2}
+    \end{figure}}{}}
+\capturaedos{e2-01-compose-healthy}{Los ocho contenedores en \texttt{healthy}.}
+\capturaedos{e2-02-openapi-validado}{Validación de \texttt{api/openapi.yaml}.}
+\capturaedos{e2-03-con-token}{Consulta de solicitudes con token: 200.}
+\capturaedos{e2-04-sin-token}{La misma consulta sin token: 401.}
+\capturaedos{e2-05-flujo1}{Flujo 1 en Postman: registro, inicio de sesión y token.}
+\capturaedos{e2-06-flujo2}{Flujo 2 en Postman: solicitudes sin token y con token.}
+\capturaedos{e2-07-flujo3}{Flujo 3 en Postman: la solicitud genera un aviso.}
+\clearpage
