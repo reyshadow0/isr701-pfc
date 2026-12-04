@@ -68,6 +68,7 @@ Cada respuesta tiene que venir con el formato `{status, data, message, timestamp
 | P-15 | `docker compose stop resource-service` y luego `GET /api/resources` | El gateway responde 502 o 503 en menos de 5 s (no se queda colgado); `auth` y `notifications` siguen respondiendo |
 | P-16 | `docker compose stop notification-service`, crear una solicitud y volver a levantarlo | La creación responde 201 igual; al volver, el aviso aparece (el evento esperó en la cola) |
 | P-17 | Reiniciar el contenedor de la BD de `resource-service` | `resource-service` vuelve a responder 200 sin reiniciarlo a mano; los datos siguen ahí (volumen) |
+| P-22 | `docker compose stop auth-service` y luego `GET /api/resources` con un token que no ha vencido | El gateway responde 503 en menos de 5 s. Al volver el servicio hay que iniciar sesión otra vez |
 
 ### Contrato y contenedores
 

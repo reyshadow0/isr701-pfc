@@ -1,0 +1,111 @@
+\section{Resiliencia}
+\label{sec:resiliencia}
+
+Esta sección explica qué hace el sistema cuando una parte falla: cuánto espera, qué reintenta, cuándo deja de insistir y qué ve el usuario. Los fallos de los eventos (RabbitMQ o \texttt{notification-\allowbreak service} caídos) están en la sección~\ref{sec:asincronica}. Aquí se tratan sobre todo las peticiones que alguien espera en la pantalla.
+
+\subsection{Tiempos de espera}
+\label{sec:timeouts}
+
+Sin un tiempo máximo, un servicio que no responde deja colgado también al que lo llama. La tabla~\ref{tab:timeouts} muestra los que usa la prueba de concepto.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{6.2cm} @{}}
+  \caption{Tiempos máximos de espera.}
+  \label{tab:timeouts} \\
+  \toprule
+  \textbf{Quién espera a quién} & \textbf{Tiempo máximo} & \textbf{Si se cumple} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Quién espera a quién} & \textbf{Tiempo máximo} & \textbf{Si se cumple} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Nginx a un servicio, para conectarse & 2 s & Responde 503 \\
+  Nginx a un servicio, para recibir la respuesta & 5 s & Responde 503 \\
+  \texttt{resource-service} a RabbitMQ & 3 s para conectarse y 5 s para la confirmación & El evento queda pendiente en la tabla \texttt{outbox} \\
+  Evaluación y actas a Solicitudes (gRPC, solo en el diseño) & 5 s (ADR-002) & La rúbrica no se abre \\
+\end{xltabular}
+
+\subsection{Reintentos}
+\label{sec:reintentos}
+
+Solo se reintenta lo que se puede repetir sin cambiar el resultado:
+\begin{itemize}
+  \item \textbf{Publicar un evento.} \texttt{resource-service} lo reintenta cada segundo hasta que RabbitMQ lo confirma.
+  \item \textbf{Procesar un evento.} \texttt{notification-service} lo intenta tres veces. Después el mensaje pasa a la cola de fallidos.
+  \item \textbf{Crear una solicitud.} No se reintenta de forma automática. Si la respuesta se pierde, la solicitud pudo haberse guardado, y repetir el \texttt{POST} crearía otra. El usuario revisa su lista y decide.
+\end{itemize}
+
+\subsection{Circuit breaker}
+\label{sec:circuit-breaker}
+
+Un \emph{circuit breaker} deja de llamar a un servicio que está fallando. Tiene tres estados~\cite{Falahah2021}:
+\begin{itemize}
+  \item \textbf{Cerrado.} Las llamadas pasan y se cuentan los fallos.
+  \item \textbf{Abierto.} Los fallos pasaron el límite. Las llamadas se rechazan de inmediato, sin esperar.
+  \item \textbf{Semiabierto.} Después de un rato se dejan pasar unas pocas llamadas de prueba. Si salen bien, se cierra; si no, se vuelve a abrir.
+\end{itemize}
+
+\textbf{¿Qué ocurre si \texttt{resource-service} se cae?} Nadie puede ver ni registrar solicitudes. El gateway responde 503, y el inicio de sesión y los avisos siguen funcionando (prueba P-15). En esta entrega no hay \emph{circuit breaker}: mientras el servicio esté caído, cada petición espera hasta 2 segundos antes de recibir el 503. Con nuestra carga se puede aceptar, pero es lo primero que hay que mejorar.
+
+\textbf{¿Cómo se aplicaría?} En dos lugares:
+\begin{enumerate}
+  \item \textbf{En Nginx, cuando haya réplicas.} Las réplicas se declaran en un bloque \texttt{upstream} con \texttt{max\_fails=3} y \texttt{fail\_timeout=10s}. Si una falla tres veces, Nginx deja de usarla durante 10 segundos y manda las peticiones a las otras. Con una sola réplica, Nginx ignora esos valores, y por eso no los usamos todavía.
+  \item \textbf{En Evaluación y actas, cuando llame a Solicitudes.} El código~\ref{lst:resilience4j} muestra la configuración con la librería Resilience4j. Si falla la mitad de las últimas 10 llamadas, deja de llamar durante 30 segundos. El tribunal ve enseguida que no se puede abrir la rúbrica y califica en papel (ADR-001).
+\end{enumerate}
+
+\begin{lstlisting}[language=yaml,caption={Circuit breaker de Evaluación hacia Solicitudes (propuesta para la entrega 3).},label={lst:resilience4j},float=htbp]
+resilience4j:
+  circuitbreaker:
+    instances:
+      solicitudes:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+\end{lstlisting}
+
+\subsection{El punto único de falla: \texttt{auth-service}}
+\label{sec:auth-caido}
+
+El gateway le pregunta a \texttt{auth-service} por cada token. Si ese servicio se cae, se rechazan todas las peticiones a solicitudes y avisos, aunque el token no haya vencido (ADR-003). Al volver genera otra clave, y los usuarios tienen que iniciar sesión otra vez (sección~\ref{sec:seguridad}).
+
+En la prueba de concepto, Docker lo levanta de nuevo si el proceso termina (\texttt{restart: unless-stopped}). Para las entregas siguientes proponemos:
+\begin{itemize}
+  \item dos réplicas de \texttt{auth-service} que compartan la clave privada por medio de un secreto;
+  \item guardar unos segundos en Nginx el resultado de cada token, para que una caída corta no se note.
+\end{itemize}
+
+El límite de solicitudes también lo protege. Nginx cuenta primero las peticiones por IP y después pregunta por el token, así que \texttt{auth-service} no recibe las que pasan de 100 por minuto.
+
+\subsection{Qué detecta el healthcheck y qué no}
+\label{sec:healthcheck}
+
+Cada contenedor tiene un \emph{healthcheck}, que Docker Compose usa para el orden de arranque. Docker marca como \texttt{unhealthy} al que no responde, pero no lo reinicia: solo reinicia el contenedor cuyo proceso termina. Tampoco todo fallo se nota así. En un estudio con Kubernetes, las sondas no detectaron servicios que consumían cada vez más recursos~\cite{Flora2022}. Por eso también hay que mirar los registros y el consumo de cada contenedor.
+
+\subsection{Qué ve el usuario}
+\label{sec:que-ve-usuario}
+
+La tabla~\ref{tab:que-ve-usuario} resume cada fallo. El gateway responde siempre con el formato común del contrato, y el mensaje está escrito para el usuario.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{3.2cm} @{}}
+  \caption{Qué ve el usuario en cada fallo.}
+  \label{tab:que-ve-usuario} \\
+  \toprule
+  \textbf{Fallo} & \textbf{Respuesta} & \textbf{Qué puede hacer el usuario} & \textbf{Prueba} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Fallo} & \textbf{Respuesta} & \textbf{Qué puede hacer el usuario} & \textbf{Prueba} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \texttt{resource-service} caído & 503 & Consultar sus avisos; las solicitudes, más tarde & P-15 \\
+  Base de solicitudes caída & 503 & Lo mismo. El servicio se recupera sin reiniciarlo & P-17 \\
+  \texttt{notification-\allowbreak service} caído & 503 solo en los avisos & Registrar solicitudes con normalidad. El aviso aparece después & P-16 \\
+  \texttt{auth-service} caído & 503 en todo & Esperar y volver a iniciar sesión & P-22 \\
+  Más de 100 solicitudes por minuto & 429 & Esperar un momento & P-13 \\
+\end{xltabular}
