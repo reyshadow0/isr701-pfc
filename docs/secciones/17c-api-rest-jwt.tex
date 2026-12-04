@@ -1,0 +1,83 @@
+\subsection{Diseño de API REST y autenticación con JWT}
+\label{sec:fundamento-rest}
+
+\subsubsection{Los seis principios de REST}
+
+REST es un estilo de arquitectura, no un protocolo. Fielding y Taylor~\cite{Fielding2002} lo describen con seis restricciones. La tabla~\ref{tab:rest-principios} muestra cómo se aplica cada una en nuestro sistema, incluidas las que no cumplimos del todo.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}p{6.4cm} @{}}
+  \caption{Principios de REST en el sistema de pre-sustentaciones.}
+  \label{tab:rest-principios} \\
+  \toprule
+  \textbf{Principio} & \textbf{Qué pide} & \textbf{En nuestro sistema} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Principio} & \textbf{Qué pide} & \textbf{En nuestro sistema} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Cliente-servidor & Separar la interfaz de los datos & La aplicación web solo conoce las rutas del gateway \\
+  Sin estado & Cada petición lleva todo lo necesario & El JWT viaja en cada petición; el servidor no guarda sesiones \\
+  Caché & La respuesta dice si se puede guardar & Nuestras respuestas dicen que no (\texttt{no-store}), porque el estado cambia \\
+  Interfaz uniforme & Recursos con URI y operaciones iguales para todos & Rutas como \texttt{/resources/7} y verbos HTTP. No incluimos enlaces a otras operaciones en las respuestas \\
+  Sistema por capas & El cliente no sabe qué hay detrás & Nginx está en medio y el cliente no ve los servicios \\
+  Código bajo demanda (opcional) & El servidor puede enviar código & No lo usamos en la API \\
+\end{xltabular}
+
+\subsubsection{URI, verbos y códigos de respuesta}
+
+En REST la URI nombra el recurso y el verbo dice qué se hace con él. HTTP define qué se puede esperar de cada verbo~\cite{Fielding2022}. \texttt{GET} solo lee. \texttt{PUT} y \texttt{DELETE} son idempotentes: repetirlos deja el mismo resultado que hacerlos una vez. \texttt{POST} no lo es, y repetirlo puede crear dos solicitudes. El código de respuesta también tiene un significado fijo. Por ejemplo, 401 significa que falta una credencial válida, y 403, que el servidor entendió la petición pero no la autoriza.
+
+Estas reglas se escriben en un contrato. Nosotros usamos OpenAPI 3.0, que describe cada ruta, sus datos y sus respuestas en un archivo YAML (sección~\ref{sec:contrato}).
+
+\subsubsection{Autenticación con JWT}
+
+Como el servidor no guarda sesiones, cada petición tiene que demostrar quién la hace. Un JSON Web Token~\cite{Jones2015} es un texto con datos del usuario (\emph{claims}), que en nuestro caso va firmado. Tiene tres partes separadas por puntos: el encabezado, los datos y la firma. Los datos no van cifrados y cualquiera los puede leer, así que no llevan información privada. Lo que nadie puede hacer sin la clave privada es cambiarlos, porque la firma dejaría de coincidir.
+
+La figura~\ref{fig:secuencia-jwt} muestra las dos partes del proceso: primero el usuario obtiene el token y después lo usa.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{secuencia-rest-jwt.pdf}
+  \caption{Inicio de sesión y consulta de solicitudes con JWT. Todas las flechas son síncronas, HTTP con JSON; las punteadas son respuestas. Archivo editable: \nolinkurl{docs/diagramas/secuencia-rest-jwt.drawio}.}
+  \label{fig:secuencia-jwt}
+\end{figure}
+
+Cuando la petición llega a \texttt{resource-service}, el rol del token decide si se permite la operación. El código~\ref{lst:reglas-rol} es parte de su configuración.
+
+\begin{lstlisting}[language=Java,basicstyle=\ttfamily\footnotesize,caption={Permisos por rol en \texttt{resource-service} (Spring Security).},label={lst:reglas-rol},float=htbp]
+.authorizeHttpRequests(a -> a
+    .requestMatchers(HttpMethod.POST, "/resources").hasRole("ESTUDIANTE")
+    .requestMatchers(HttpMethod.DELETE, "/resources/*").hasRole("ESTUDIANTE")
+    .requestMatchers(HttpMethod.PATCH, "/resources/*/estado")
+        .hasRole("COORDINADOR")
+    .anyRequest().authenticated())
+\end{lstlisting}
+
+\subsubsection{REST, gRPC y GraphQL}
+
+REST no es la única opción. La tabla~\ref{tab:rest-grpc-graphql} compara las tres que consideramos.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{4.0cm} @{}}
+  \caption{Comparación de REST, gRPC y GraphQL.}
+  \label{tab:rest-grpc-graphql} \\
+  \toprule
+  & \textbf{REST} & \textbf{gRPC} & \textbf{GraphQL} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  & \textbf{REST} & \textbf{gRPC} & \textbf{GraphQL} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Formato & JSON, en nuestro caso & Binario (Protocol Buffers) & JSON \\
+  Contrato & Opcional (OpenAPI) & Obligatorio (\texttt{.proto}) & Obligatorio (esquema) \\
+  Qué datos llegan & Los que define el servidor & Los que define el servidor & Los que pide el cliente \\
+  Desde el navegador & Directo & Necesita un intermediario & Directo \\
+  En el proyecto & Cliente, gateway y servicios & Evaluación a Solicitudes (ADR-002) & No se usa \\
+\end{xltabular}
+
+Niswar et al.~\cite{Niswar2024} midieron las tres entre microservicios en contenedores, con 100 a 500 solicitudes. gRPC tuvo el menor tiempo de respuesta, seguido de REST y de GraphQL, y GraphQL usó más CPU. En nuestro caso el cliente es un navegador y la carga es baja, así que para la API pública pesa más que REST se pueda llamar sin herramientas extra.

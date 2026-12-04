@@ -1,0 +1,91 @@
+\section{Contrato del API}
+\label{sec:contrato}
+
+El contrato dice qué rutas hay, qué recibe cada una y qué responde. Está escrito en OpenAPI 3.0.3 y vive en el repositorio:
+\begin{itemize}
+  \item \nolinkurl{api/openapi.yaml}: la API como la ve el cliente, a través del gateway (\nolinkurl{http://localhost:8080/api});
+  \item \nolinkurl{docs/api/}: un archivo por servicio, con las rutas que cada uno atiende por dentro.
+\end{itemize}
+
+Las rutas son las mismas en los dos lados. El gateway quita el prefijo \texttt{/api} y agrega dos respuestas propias: 429, cuando una IP pasa de 100 solicitudes por minuto, y 503, cuando el servicio no responde.
+
+\subsection{Reglas de diseño}
+\label{sec:reglas-api}
+
+\begin{enumerate}
+  \item \textbf{La ruta nombra un recurso y el verbo HTTP dice la acción.} Se usa \texttt{DELETE /resources/7} y no \texttt{/eliminarSolicitud}. Los nombres van en plural.
+  \item \textbf{Una acción que no es crear, leer, cambiar o borrar tiene su propia ruta.} El estado se cambia con \texttt{PATCH /resources/\{id\}/estado}. Así el permiso es claro: los datos los cambia el estudiante y el estado, el coordinador.
+  \item \textbf{Todas las respuestas tienen el mismo formato:} \texttt{status}, \texttt{data}, \texttt{message} y \texttt{timestamp}. El cliente procesa igual una respuesta correcta y un error.
+  \item \textbf{El código HTTP dice qué pasó} (tabla~\ref{tab:codigos-http}).
+  \item \textbf{Todo pide token}, menos el registro, el inicio de sesión y la renovación.
+\end{enumerate}
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{5.6cm} >{\raggedright\arraybackslash}p{7.4cm} @{}}
+  \caption{Códigos HTTP del contrato.}
+  \label{tab:codigos-http} \\
+  \toprule
+  \textbf{Código} & \textbf{Significado} & \textbf{Ejemplo} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Código} & \textbf{Significado} & \textbf{Ejemplo} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  200, 201 & Salió bien; 201 si se creó algo & Solicitud registrada \\
+  400 & Faltan datos o están mal & Solicitud sin título \\
+  401 & Sin token, o con uno que no vale & Token vencido \\
+  403 & El token vale, pero el rol no alcanza & Un estudiante intenta aprobar una solicitud \\
+  404 & No existe & \texttt{GET /resources/999} \\
+  409 & El estado actual no lo permite & Eliminar una solicitud que ya está en revisión \\
+  429 & Demasiadas solicitudes & Más de 100 por minuto desde una IP \\
+  503 & El servicio no responde & \texttt{resource-service} caído \\
+\end{xltabular}
+
+\subsection{Rutas}
+\label{sec:rutas-api}
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{6.0cm} >{\raggedright\arraybackslash}p{5.0cm} >{\raggedright\arraybackslash}p{3.6cm} @{}}
+  \caption{Rutas del contrato, sin el prefijo \texttt{/api}.}
+  \label{tab:rutas-api} \\
+  \toprule
+  \textbf{Método y ruta} & \textbf{Qué hace} & \textbf{Quién puede} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Método y ruta} & \textbf{Qué hace} & \textbf{Quién puede} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \texttt{POST /auth/register} & Crea una cuenta de estudiante & Cualquiera \\
+  \texttt{POST /auth/login} & Entrega el token & Cualquiera \\
+  \texttt{POST /auth/refresh} & Renueva el token & Quien tenga un token de renovación \\
+  \texttt{GET /auth/validate} & Dice de quién es el token & Con token \\
+  \texttt{GET /resources} & Lista las solicitudes & El estudiante ve las suyas; los demás, todas \\
+  \texttt{POST /resources} & Registra una solicitud & Estudiante \\
+  \texttt{GET /resources/\{id\}} & Consulta una solicitud & Su dueño y los demás roles \\
+  \texttt{PUT /resources/\{id\}} & Cambia los datos o el porcentaje de URKUND & Estudiante dueño; director, solo el porcentaje \\
+  \texttt{DELETE /resources/\{id\}} & Elimina una solicitud registrada & Estudiante dueño \\
+  \texttt{PATCH /resources/\{id\}/estado} & Cambia el estado & Coordinador \\
+  \texttt{GET /notifications} & Lista los avisos & Cada usuario, los suyos \\
+  \texttt{POST /notifications} & Crea un aviso a mano & Coordinador \\
+  \texttt{PUT /notifications/\{id\}/leido} & Marca un aviso como leído & Su destinatario \\
+\end{xltabular}
+
+\subsection{Tres rutas en detalle}
+\label{sec:tres-rutas}
+
+Los códigos~\ref{lst:oas-login}, \ref{lst:oas-lista} y~\ref{lst:oas-estado} salen directamente de \nolinkurl{api/openapi.yaml}. Elegimos una de cada tipo:
+\begin{itemize}
+  \item \texttt{POST /auth/login} es pública: lleva \texttt{security: []}, que quita el token obligatorio.
+  \item \texttt{GET /resources} pide token y acepta un filtro opcional por estado.
+  \item \texttt{PATCH /resources/\{id\}/estado} tiene más respuestas de error que las otras: puede fallar por el rol (403), porque la solicitud no existe (404) o porque el cambio de estado no está permitido (409).
+\end{itemize}
+
+\lstinputlisting[language=yaml,basicstyle=\ttfamily\footnotesize,firstline=72,lastline=108,caption={Inicio de sesión (\texttt{POST /auth/login}).},label={lst:oas-login}]{../api/openapi.yaml}
+
+\lstinputlisting[language=yaml,basicstyle=\ttfamily\footnotesize,firstline=171,lastline=203,caption={Lista de solicitudes (\texttt{GET /resources}).},label={lst:oas-lista}]{../api/openapi.yaml}
+
+\lstinputlisting[language=yaml,basicstyle=\ttfamily\footnotesize,linerange={334-340,344-378},caption={Cambio de estado (\texttt{PATCH /resources/\{id\}/estado}), sin su descripción larga.},label={lst:oas-estado}]{../api/openapi.yaml}
