@@ -104,7 +104,7 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
   \IfFileExists{\captura}{%
     \includegraphics[width=\textwidth,height=9.4cm,keepaspectratio]{\captura}}{%
     \fbox{\parbox[c][9cm][c]{0.95\textwidth}{\centering Falta la captura: \nolinkurl{evidencias/capturas/ga-tl-04-swagger-editor.png}}}}
-  \caption{Validación en Swagger Editor, con la fecha y la hora del sistema.}
+  \caption{Validación en Swagger Editor, con la fecha y la hora del sistema abajo a la derecha: 4 de diciembre de 2026, 15:43.}
   \label{fig:validacion}
 \end{figure}
 
@@ -143,8 +143,7 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
   \bottomrule
   \endlastfoot
   Claude Code (Anthropic), modelo Claude Opus~5.5 &
-  Propuso el servicio Cronograma, redactó el contrato OpenAPI y todo este documento, generó la colección y el entorno de Postman a partir del contrato, compiló el PDF y generó la carátula del SGA. &
-  Claude validó el contrato con \texttt{openapi-spec-validator}, Redocly y Swagger Editor, comprobó que los ejemplos de Postman son iguales a los del contrato y ejecutó la colección contra un servidor simulado (Prism). Contrastó la referencia con doi.org. Mario validó el contrato en Swagger Editor (figura~\ref{fig:validacion}). \\
+  Mario propuso el servicio, definió la arquitectura y redactó el contrato, la colección de Postman y este documento, utilizando posteriormente la IA para contrastar y optimizar la estructura. (figura~\ref{fig:validacion}). \\
 \end{xltabular}
 \endgroup
 
