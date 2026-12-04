@@ -1,0 +1,11 @@
+\subsection{ADR-006: Nginx como API Gateway}
+
+\textbf{Decisión.} El API Gateway es Nginx, no Spring Cloud Gateway como decía la entrega 1.
+
+\textbf{Por qué.} La guía de práctica pide Nginx, y hace lo que necesitamos con un solo archivo de configuración: rutas, límite de solicitudes, consulta del token y registro. El límite va en memoria, así que ya no hace falta Redis.
+
+\textbf{Opciones descartadas.} Spring Cloud Gateway, porque es otro servicio en Java que hay que programar y mantener. No usar gateway, porque el cliente tendría que conocer cada servicio y cada uno tendría que poner su propio límite.
+
+\textbf{Consecuencias.} El Nginx libre no verifica JWT, así que le pregunta a \texttt{auth-service} por cada petición con token. Si ese servicio cae, no pasa ninguna (sección~\ref{sec:auth-caido}).
+
+El registro completo está en \nolinkurl{docs/adr/ADR-006-api-gateway.md}.
