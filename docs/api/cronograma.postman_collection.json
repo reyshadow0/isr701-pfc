@@ -1,0 +1,1836 @@
+{
+  "info": {
+    "_postman_id": "67651c5c-18fa-5b84-a5c5-e7cfd399a6c1",
+    "name": "GA-TL-04 - API de Cronograma",
+    "description": "Contrato del microservicio Cronograma del Sistema de gestión de pre-sustentaciones (PFC, grupo BCCP).\nEl coordinador asigna a cada solicitud la fecha, la sala, el tutor y los tres integrantes del tribunal de su\npredefensa. Atiende la historia de usuario HU-06.\n\nEl servicio está en el diseño del PFC (ADR-003) y todavía no está implementado.\n\n- Todas las rutas piden un JWT emitido por auth-service, con rol COORDINADOR.\n- La predefensa se identifica con el id de su solicitud en Solicitudes y documentos.\n- Al guardar una asignación, el servicio publica el evento `FechaAsignada` para los otros servicios.\n- Todas las respuestas llevan `status`, `message` y `timestamp`. En los errores, `data` siempre es null.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Asignaciones",
+      "description": "Fecha, sala, tutor y tribunal de cada predefensa",
+      "item": [
+        {
+          "id": "a9dc255f-17cb-5ae3-ab7b-89cca4bf9c4b",
+          "name": "Lista las asignaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/asignaciones?pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "asignaciones"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página, desde 1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10",
+                  "description": "Elementos por página"
+                }
+              ]
+            },
+            "description": "Lista las asignaciones\n\nDevuelve el cronograma de predefensas, ordenado por fecha (HU-06)."
+          },
+          "response": [
+            {
+              "id": "e068a434-3353-5f5e-a8bb-6b71fc8b66d9",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ]
+                },
+                "description": "Lista las asignaciones\n\nDevuelve el cronograma de predefensas, ordenado por fecha (HU-06)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Asignaciones\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\",\n  \"data\": {\n    \"elementos\": [\n      {\n        \"id\": 21,\n        \"solicitudId\": 12,\n        \"fecha\": \"2027-03-03T14:00:00Z\",\n        \"sala\": \"Laboratorio 3\",\n        \"tutor\": {\n          \"id\": 14,\n          \"nombre\": \"Pablo Cedeño\",\n          \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n        },\n        \"tribunal\": {\n          \"presidente\": {\n            \"id\": 7,\n            \"nombre\": \"Carla Mendoza\",\n            \"correo\": \"carla.mendoza@uteq.edu.ec\"\n          },\n          \"miembros\": [\n            {\n              \"id\": 9,\n              \"nombre\": \"Jorge Salazar\",\n              \"correo\": \"jorge.salazar@uteq.edu.ec\"\n            },\n            {\n              \"id\": 11,\n              \"nombre\": \"Elena Rivas\",\n              \"correo\": \"elena.rivas@uteq.edu.ec\"\n            }\n          ]\n        },\n        \"creadaEn\": \"2027-02-22T15:10:30Z\",\n        \"actualizadaEn\": \"2027-02-22T15:10:30Z\"\n      },\n      {\n        \"id\": 20,\n        \"solicitudId\": 15,\n        \"fecha\": \"2027-03-03T15:00:00Z\",\n        \"sala\": \"Laboratorio 3\",\n        \"tutor\": {\n          \"id\": 9,\n          \"nombre\": \"Jorge Salazar\",\n          \"correo\": \"jorge.salazar@uteq.edu.ec\"\n        },\n        \"tribunal\": {\n          \"presidente\": {\n            \"id\": 7,\n            \"nombre\": \"Carla Mendoza\",\n            \"correo\": \"carla.mendoza@uteq.edu.ec\"\n          },\n          \"miembros\": [\n            {\n              \"id\": 14,\n              \"nombre\": \"Pablo Cedeño\",\n              \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n            },\n            {\n              \"id\": 16,\n              \"nombre\": \"Rosa Villamar\",\n              \"correo\": \"rosa.villamar@uteq.edu.ec\"\n            }\n          ]\n        },\n        \"creadaEn\": \"2027-02-22T15:02:11Z\",\n        \"actualizadaEn\": \"2027-02-22T15:02:11Z\"\n      }\n    ],\n    \"pagina\": 1,\n    \"tamano\": 10,\n    \"totalElementos\": 2,\n    \"totalPaginas\": 1\n  }\n}"
+            },
+            {
+              "id": "58ccd6cb-0c56-5914-acb5-ed2cd489cdb9",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones?pagina=1&tamano=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "100",
+                      "description": "Elementos por página"
+                    }
+                  ]
+                },
+                "description": "Lista las asignaciones\n\nDevuelve el cronograma de predefensas, ordenado por fecha (HU-06)."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. tamano: debe estar entre 1 y 50\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "ab86e0d7-2e43-5897-85a9-892509e7265c",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ]
+                },
+                "description": "Lista las asignaciones\n\nDevuelve el cronograma de predefensas, ordenado por fecha (HU-06).",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "cd69f091-1be8-5462-988a-60d55187005e",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ]
+                },
+                "description": "Lista las asignaciones\n\nDevuelve el cronograma de predefensas, ordenado por fecha (HU-06)."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "b606122a-9993-50c1-8ae0-9504137f3169",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones?pagina=5&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "5",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ]
+                },
+                "description": "Lista las asignaciones\n\nDevuelve el cronograma de predefensas, ordenado por fecha (HU-06)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"La página 5 no existe. La última es la 1\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "dc06de86-c071-5bfb-b2ef-8053b8b8d803",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ]
+                },
+                "description": "Lista las asignaciones\n\nDevuelve el cronograma de predefensas, ordenado por fecha (HU-06)."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "id": "b3081baa-baa0-5500-ba7d-3b95dd4ab6c9",
+          "name": "Registra la asignación de una predefensa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/asignaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "asignaciones"
+              ]
+            },
+            "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "da14e865-9253-5107-bd6e-539ff333cdc5",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"La asignación ya estaba registrada\",\n  \"timestamp\": \"2027-02-22T15:10:58Z\",\n  \"data\": {\n    \"id\": 21,\n    \"solicitudId\": 12,\n    \"fecha\": \"2027-03-03T14:00:00Z\",\n    \"sala\": \"Laboratorio 3\",\n    \"tutor\": {\n      \"id\": 14,\n      \"nombre\": \"Pablo Cedeño\",\n      \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n    },\n    \"tribunal\": {\n      \"presidente\": {\n        \"id\": 7,\n        \"nombre\": \"Carla Mendoza\",\n        \"correo\": \"carla.mendoza@uteq.edu.ec\"\n      },\n      \"miembros\": [\n        {\n          \"id\": 9,\n          \"nombre\": \"Jorge Salazar\",\n          \"correo\": \"jorge.salazar@uteq.edu.ec\"\n        },\n        {\n          \"id\": 11,\n          \"nombre\": \"Elena Rivas\",\n          \"correo\": \"elena.rivas@uteq.edu.ec\"\n        }\n      ]\n    },\n    \"creadaEn\": \"2027-02-22T15:10:30Z\",\n    \"actualizadaEn\": \"2027-02-22T15:10:30Z\"\n  }\n}"
+            },
+            {
+              "id": "98dd93b8-2d3b-5884-898b-dd2eec6b5e40",
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": ""
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Asignación registrada\",\n  \"timestamp\": \"2027-02-22T15:10:30Z\",\n  \"data\": {\n    \"id\": 21,\n    \"solicitudId\": 12,\n    \"fecha\": \"2027-03-03T14:00:00Z\",\n    \"sala\": \"Laboratorio 3\",\n    \"tutor\": {\n      \"id\": 14,\n      \"nombre\": \"Pablo Cedeño\",\n      \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n    },\n    \"tribunal\": {\n      \"presidente\": {\n        \"id\": 7,\n        \"nombre\": \"Carla Mendoza\",\n        \"correo\": \"carla.mendoza@uteq.edu.ec\"\n      },\n      \"miembros\": [\n        {\n          \"id\": 9,\n          \"nombre\": \"Jorge Salazar\",\n          \"correo\": \"jorge.salazar@uteq.edu.ec\"\n        },\n        {\n          \"id\": 11,\n          \"nombre\": \"Elena Rivas\",\n          \"correo\": \"elena.rivas@uteq.edu.ec\"\n        }\n      ]\n    },\n    \"creadaEn\": \"2027-02-22T15:10:30Z\",\n    \"actualizadaEn\": \"2027-02-22T15:10:30Z\"\n  }\n}"
+            },
+            {
+              "id": "248dbe09-a7ad-5ac6-9c89-2926e059fbc4",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. tribunal.miembros: deben ser dos\",\n  \"timestamp\": \"2027-02-22T15:08:12Z\"\n}"
+            },
+            {
+              "id": "56e83f0e-fc4d-5a03-bc26-23c597ae3ed6",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "f36bbccc-7db9-5c39-b9c2-500a8c731dbc",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "ff605159-9ace-528d-851d-3aeaab05f684",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 999,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Solicitud no encontrada\",\n  \"timestamp\": \"2027-02-22T15:10:30Z\"\n}"
+            },
+            {
+              "id": "b86fef3a-e659-5157-baec-9d5269925138",
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T15:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"La sala Laboratorio 3 ya está ocupada a esa hora\",\n  \"timestamp\": \"2027-02-22T15:09:40Z\"\n}"
+            },
+            {
+              "id": "a6c21701-1add-57c1-a851-5ee3a29319c4",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "d7dca156-0fd3-5392-b21d-8628250c5116",
+              "name": "503 Service Unavailable",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones"
+                  ]
+                },
+                "description": "Registra la asignación de una predefensa\n\nCada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la\nconexión, la respuesta es 200 con la asignación que ya existe.\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"solicitudId\": 12,\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 3\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No se pudo guardar la asignación. Intenta en unos minutos\",\n  \"timestamp\": \"2027-02-22T15:10:35Z\"\n}"
+            }
+          ]
+        },
+        {
+          "id": "5b4c9816-d676-58e7-ac54-06e278e35d3f",
+          "name": "Consulta una asignación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "asignaciones",
+                ":asignacionId"
+              ],
+              "variable": [
+                {
+                  "key": "asignacionId",
+                  "value": "21",
+                  "description": "Id de la asignación"
+                }
+              ]
+            },
+            "description": "Consulta una asignación\n\nDevuelve los datos vigentes de la asignación (HU-06)."
+          },
+          "response": [
+            {
+              "id": "d5918559-38bf-5abe-a064-0e87aa5d79b5",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Consulta una asignación\n\nDevuelve los datos vigentes de la asignación (HU-06)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Asignación\",\n  \"timestamp\": \"2027-02-22T15:12:40Z\",\n  \"data\": {\n    \"id\": 21,\n    \"solicitudId\": 12,\n    \"fecha\": \"2027-03-03T14:00:00Z\",\n    \"sala\": \"Laboratorio 3\",\n    \"tutor\": {\n      \"id\": 14,\n      \"nombre\": \"Pablo Cedeño\",\n      \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n    },\n    \"tribunal\": {\n      \"presidente\": {\n        \"id\": 7,\n        \"nombre\": \"Carla Mendoza\",\n        \"correo\": \"carla.mendoza@uteq.edu.ec\"\n      },\n      \"miembros\": [\n        {\n          \"id\": 9,\n          \"nombre\": \"Jorge Salazar\",\n          \"correo\": \"jorge.salazar@uteq.edu.ec\"\n        },\n        {\n          \"id\": 11,\n          \"nombre\": \"Elena Rivas\",\n          \"correo\": \"elena.rivas@uteq.edu.ec\"\n        }\n      ]\n    },\n    \"creadaEn\": \"2027-02-22T15:10:30Z\",\n    \"actualizadaEn\": \"2027-02-22T15:10:30Z\"\n  }\n}"
+            },
+            {
+              "id": "68e7d25e-fa2c-55d1-ad51-cf1d46fddb47",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "abc",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Consulta una asignación\n\nDevuelve los datos vigentes de la asignación (HU-06)."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. El id debe ser un número entero positivo\",\n  \"timestamp\": \"2027-02-22T15:12:40Z\"\n}"
+            },
+            {
+              "id": "2f55d43f-95c7-5cd7-976c-20f801ed5495",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Consulta una asignación\n\nDevuelve los datos vigentes de la asignación (HU-06).",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "bf944ec9-0586-5bc3-8605-902013680e5a",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Consulta una asignación\n\nDevuelve los datos vigentes de la asignación (HU-06)."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "13ec3fe7-90a4-5ff2-8625-0b9bb32704b5",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "999",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Consulta una asignación\n\nDevuelve los datos vigentes de la asignación (HU-06)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Asignación no encontrada\",\n  \"timestamp\": \"2027-02-22T15:12:40Z\"\n}"
+            },
+            {
+              "id": "16cd711f-30da-5267-bde4-7aa6fdcb1652",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Consulta una asignación\n\nDevuelve los datos vigentes de la asignación (HU-06)."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "id": "e5f84685-a445-538f-aa82-8cce4e8f55d9",
+          "name": "Modifica una asignación",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "asignaciones",
+                ":asignacionId"
+              ],
+              "variable": [
+                {
+                  "key": "asignacionId",
+                  "value": "21",
+                  "description": "Id de la asignación"
+                }
+              ]
+            },
+            "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "c94f608c-c36e-5bb2-8884-36a1b9a10fe8",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Asignación modificada\",\n  \"timestamp\": \"2027-02-24T13:20:00Z\",\n  \"data\": {\n    \"id\": 21,\n    \"solicitudId\": 12,\n    \"fecha\": \"2027-03-03T14:00:00Z\",\n    \"sala\": \"Laboratorio 4\",\n    \"tutor\": {\n      \"id\": 14,\n      \"nombre\": \"Pablo Cedeño\",\n      \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n    },\n    \"tribunal\": {\n      \"presidente\": {\n        \"id\": 7,\n        \"nombre\": \"Carla Mendoza\",\n        \"correo\": \"carla.mendoza@uteq.edu.ec\"\n      },\n      \"miembros\": [\n        {\n          \"id\": 9,\n          \"nombre\": \"Jorge Salazar\",\n          \"correo\": \"jorge.salazar@uteq.edu.ec\"\n        },\n        {\n          \"id\": 11,\n          \"nombre\": \"Elena Rivas\",\n          \"correo\": \"elena.rivas@uteq.edu.ec\"\n        }\n      ]\n    },\n    \"creadaEn\": \"2027-02-22T15:10:30Z\",\n    \"actualizadaEn\": \"2027-02-24T13:20:00Z\"\n  }\n}"
+            },
+            {
+              "id": "c3ee1c7f-832c-554c-8297-96c77b23dc77",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. tribunal.miembros: deben ser dos\",\n  \"timestamp\": \"2027-02-22T15:08:12Z\"\n}"
+            },
+            {
+              "id": "05f04afb-6797-5a83-ae4b-110e33ea32fe",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "8483ed5b-5a10-5832-b83f-a6bc81677690",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "859c5e7e-5a41-5f07-a169-c5d834ec90e2",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "999",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Asignación no encontrada\",\n  \"timestamp\": \"2027-02-22T15:12:40Z\"\n}"
+            },
+            {
+              "id": "de1787a3-ff36-593d-a0ba-d066b8adde26",
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fecha\": \"2027-03-03T15:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Carla Mendoza ya está en otro tribunal a esa hora\",\n  \"timestamp\": \"2027-02-24T13:18:05Z\"\n}"
+            },
+            {
+              "id": "7cad89a3-974a-5a99-897f-7d35c102683c",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "e384bf73-f8b8-5d3f-99a9-04f76c9079f7",
+              "name": "503 Service Unavailable",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Modifica una asignación\n\nReemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale\ndel token, la fecha, el valor anterior y el valor nuevo (HU-06).\n",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fecha\": \"2027-03-03T14:00:00Z\",\n  \"sala\": \"Laboratorio 4\",\n  \"tutor\": {\n    \"id\": 14,\n    \"nombre\": \"Pablo Cedeño\",\n    \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n  },\n  \"tribunal\": {\n    \"presidente\": {\n      \"id\": 7,\n      \"nombre\": \"Carla Mendoza\",\n      \"correo\": \"carla.mendoza@uteq.edu.ec\"\n    },\n    \"miembros\": [\n      {\n        \"id\": 9,\n        \"nombre\": \"Jorge Salazar\",\n        \"correo\": \"jorge.salazar@uteq.edu.ec\"\n      },\n      {\n        \"id\": 11,\n        \"nombre\": \"Elena Rivas\",\n        \"correo\": \"elena.rivas@uteq.edu.ec\"\n      }\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No se pudo guardar la asignación. Intenta en unos minutos\",\n  \"timestamp\": \"2027-02-22T15:10:35Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cambios",
+      "description": "Historial de cambios de una asignación",
+      "item": [
+        {
+          "id": "c0c784f7-fd01-5165-afab-b0135e68a549",
+          "name": "Lista los cambios de una asignación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId/cambios?pagina=1&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "asignaciones",
+                ":asignacionId",
+                "cambios"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página, desde 1"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10",
+                  "description": "Elementos por página"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "asignacionId",
+                  "value": "21",
+                  "description": "Id de la asignación"
+                }
+              ]
+            },
+            "description": "Lista los cambios de una asignación\n\nDevuelve el historial, del cambio más reciente al más antiguo (HU-06)."
+          },
+          "response": [
+            {
+              "id": "55d80526-8ac4-51fe-bc57-fad66837841b",
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId/cambios?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId",
+                    "cambios"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Lista los cambios de una asignación\n\nDevuelve el historial, del cambio más reciente al más antiguo (HU-06)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Cambios de la asignación\",\n  \"timestamp\": \"2027-02-24T13:25:00Z\",\n  \"data\": {\n    \"elementos\": [\n      {\n        \"id\": 5,\n        \"responsableId\": 3,\n        \"fecha\": \"2027-02-24T13:20:00Z\",\n        \"valorAnterior\": {\n          \"fecha\": \"2027-03-03T14:00:00Z\",\n          \"sala\": \"Laboratorio 3\",\n          \"tutor\": {\n            \"id\": 14,\n            \"nombre\": \"Pablo Cedeño\",\n            \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n          },\n          \"tribunal\": {\n            \"presidente\": {\n              \"id\": 7,\n              \"nombre\": \"Carla Mendoza\",\n              \"correo\": \"carla.mendoza@uteq.edu.ec\"\n            },\n            \"miembros\": [\n              {\n                \"id\": 9,\n                \"nombre\": \"Jorge Salazar\",\n                \"correo\": \"jorge.salazar@uteq.edu.ec\"\n              },\n              {\n                \"id\": 11,\n                \"nombre\": \"Elena Rivas\",\n                \"correo\": \"elena.rivas@uteq.edu.ec\"\n              }\n            ]\n          }\n        },\n        \"valorNuevo\": {\n          \"fecha\": \"2027-03-03T14:00:00Z\",\n          \"sala\": \"Laboratorio 4\",\n          \"tutor\": {\n            \"id\": 14,\n            \"nombre\": \"Pablo Cedeño\",\n            \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n          },\n          \"tribunal\": {\n            \"presidente\": {\n              \"id\": 7,\n              \"nombre\": \"Carla Mendoza\",\n              \"correo\": \"carla.mendoza@uteq.edu.ec\"\n            },\n            \"miembros\": [\n              {\n                \"id\": 9,\n                \"nombre\": \"Jorge Salazar\",\n                \"correo\": \"jorge.salazar@uteq.edu.ec\"\n              },\n              {\n                \"id\": 11,\n                \"nombre\": \"Elena Rivas\",\n                \"correo\": \"elena.rivas@uteq.edu.ec\"\n              }\n            ]\n          }\n        }\n      }\n    ],\n    \"pagina\": 1,\n    \"tamano\": 10,\n    \"totalElementos\": 1,\n    \"totalPaginas\": 1\n  }\n}"
+            },
+            {
+              "id": "defef058-31aa-56ba-9716-ba24331ede3f",
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId/cambios?pagina=1&tamano=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId",
+                    "cambios"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "100",
+                      "description": "Elementos por página"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Lista los cambios de una asignación\n\nDevuelve el historial, del cambio más reciente al más antiguo (HU-06)."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Datos inválidos. tamano: debe estar entre 1 y 50\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "1d034292-f076-5b6a-bd8d-c9dc85866fe9",
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId/cambios?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId",
+                    "cambios"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Lista los cambios de una asignación\n\nDevuelve el historial, del cambio más reciente al más antiguo (HU-06).",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Falta el token o no es válido\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "c220ed9a-af0c-5843-be78-909d59eec3da",
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId/cambios?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId",
+                    "cambios"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Lista los cambios de una asignación\n\nDevuelve el historial, del cambio más reciente al más antiguo (HU-06)."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"No tienes permiso para esta operación\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            },
+            {
+              "id": "d3893862-3829-53df-bfc0-36ddf07fc035",
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId/cambios?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId",
+                    "cambios"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "999",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Lista los cambios de una asignación\n\nDevuelve el historial, del cambio más reciente al más antiguo (HU-06)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Asignación no encontrada\",\n  \"timestamp\": \"2027-02-24T13:25:00Z\"\n}"
+            },
+            {
+              "id": "51f96a96-7d0f-5ab6-95aa-b5a0ebe65198",
+              "name": "500 Internal Server Error",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/asignaciones/:asignacionId/cambios?pagina=1&tamano=10",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "asignaciones",
+                    ":asignacionId",
+                    "cambios"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1",
+                      "description": "Número de página, desde 1"
+                    },
+                    {
+                      "key": "tamano",
+                      "value": "10",
+                      "description": "Elementos por página"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "key": "asignacionId",
+                      "value": "21",
+                      "description": "Id de la asignación"
+                    }
+                  ]
+                },
+                "description": "Lista los cambios de una asignación\n\nDevuelve el historial, del cambio más reciente al más antiguo (HU-06)."
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"error\",\n  \"data\": null,\n  \"message\": \"Error interno del servicio\",\n  \"timestamp\": \"2027-02-22T15:12:00Z\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

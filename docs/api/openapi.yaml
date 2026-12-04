@@ -1,0 +1,837 @@
+openapi: 3.0.3
+info:
+  title: API de Cronograma
+  version: 1.0.0
+  description: |
+    Contrato del microservicio Cronograma del Sistema de gestión de pre-sustentaciones (PFC, grupo BCCP).
+    El coordinador asigna a cada solicitud la fecha, la sala, el tutor y los tres integrantes del tribunal de su
+    predefensa. Atiende la historia de usuario HU-06.
+
+    El servicio está en el diseño del PFC (ADR-003) y todavía no está implementado.
+
+    - Todas las rutas piden un JWT emitido por auth-service, con rol COORDINADOR.
+    - La predefensa se identifica con el id de su solicitud en Solicitudes y documentos.
+    - Al guardar una asignación, el servicio publica el evento `FechaAsignada` para los otros servicios.
+    - Todas las respuestas llevan `status`, `message` y `timestamp`. En los errores, `data` siempre es null.
+servers:
+  - url: http://localhost:8080
+    description: API Gateway en la máquina de desarrollo
+tags:
+  - name: Asignaciones
+    description: Fecha, sala, tutor y tribunal de cada predefensa
+  - name: Cambios
+    description: Historial de cambios de una asignación
+security:
+  - bearerAuth: []
+
+paths:
+  /api/v1/asignaciones:
+    get:
+      tags: [Asignaciones]
+      summary: Lista las asignaciones
+      description: Devuelve el cronograma de predefensas, ordenado por fecha (HU-06).
+      operationId: listarAsignaciones
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de asignaciones. Si todavía no hay ninguna, la página 1 llega vacía.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaAsignaciones'
+              example:
+                status: success
+                message: Asignaciones
+                timestamp: '2027-02-22T15:12:00Z'
+                data:
+                  elementos:
+                    - id: 21
+                      solicitudId: 12
+                      fecha: '2027-03-03T14:00:00Z'
+                      sala: Laboratorio 3
+                      tutor:
+                        id: 14
+                        nombre: Pablo Cedeño
+                        correo: pablo.cedeno@uteq.edu.ec
+                      tribunal:
+                        presidente:
+                          id: 7
+                          nombre: Carla Mendoza
+                          correo: carla.mendoza@uteq.edu.ec
+                        miembros:
+                          - id: 9
+                            nombre: Jorge Salazar
+                            correo: jorge.salazar@uteq.edu.ec
+                          - id: 11
+                            nombre: Elena Rivas
+                            correo: elena.rivas@uteq.edu.ec
+                      creadaEn: '2027-02-22T15:10:30Z'
+                      actualizadaEn: '2027-02-22T15:10:30Z'
+                    - id: 20
+                      solicitudId: 15
+                      fecha: '2027-03-03T15:00:00Z'
+                      sala: Laboratorio 3
+                      tutor:
+                        id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      tribunal:
+                        presidente:
+                          id: 7
+                          nombre: Carla Mendoza
+                          correo: carla.mendoza@uteq.edu.ec
+                        miembros:
+                          - id: 14
+                            nombre: Pablo Cedeño
+                            correo: pablo.cedeno@uteq.edu.ec
+                          - id: 16
+                            nombre: Rosa Villamar
+                            correo: rosa.villamar@uteq.edu.ec
+                      creadaEn: '2027-02-22T15:02:11Z'
+                      actualizadaEn: '2027-02-22T15:02:11Z'
+                  pagina: 1
+                  tamano: 10
+                  totalElementos: 2
+                  totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/PaginacionInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/PaginaNoExiste'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    post:
+      tags: [Asignaciones]
+      summary: Registra la asignación de una predefensa
+      description: |
+        Cada solicitud tiene una sola asignación (HU-06). Si se repite el mismo envío, por ejemplo porque se cortó la
+        conexión, la respuesta es 200 con la asignación que ya existe.
+      operationId: registrarAsignacion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AsignacionNueva'
+            example:
+              solicitudId: 12
+              fecha: '2027-03-03T14:00:00Z'
+              sala: Laboratorio 3
+              tutor:
+                id: 14
+                nombre: Pablo Cedeño
+                correo: pablo.cedeno@uteq.edu.ec
+              tribunal:
+                presidente:
+                  id: 7
+                  nombre: Carla Mendoza
+                  correo: carla.mendoza@uteq.edu.ec
+                miembros:
+                  - id: 9
+                    nombre: Jorge Salazar
+                    correo: jorge.salazar@uteq.edu.ec
+                  - id: 11
+                    nombre: Elena Rivas
+                    correo: elena.rivas@uteq.edu.ec
+      responses:
+        '200':
+          description: Esta misma asignación ya estaba registrada. No se crea otra.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaAsignacion'
+              example:
+                status: success
+                message: La asignación ya estaba registrada
+                timestamp: '2027-02-22T15:10:58Z'
+                data:
+                  id: 21
+                  solicitudId: 12
+                  fecha: '2027-03-03T14:00:00Z'
+                  sala: Laboratorio 3
+                  tutor:
+                    id: 14
+                    nombre: Pablo Cedeño
+                    correo: pablo.cedeno@uteq.edu.ec
+                  tribunal:
+                    presidente:
+                      id: 7
+                      nombre: Carla Mendoza
+                      correo: carla.mendoza@uteq.edu.ec
+                    miembros:
+                      - id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      - id: 11
+                        nombre: Elena Rivas
+                        correo: elena.rivas@uteq.edu.ec
+                  creadaEn: '2027-02-22T15:10:30Z'
+                  actualizadaEn: '2027-02-22T15:10:30Z'
+        '201':
+          description: Asignación registrada
+          headers:
+            Location:
+              description: Ruta de la asignación nueva
+              schema:
+                type: string
+                example: /api/v1/asignaciones/21
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaAsignacion'
+              example:
+                status: success
+                message: Asignación registrada
+                timestamp: '2027-02-22T15:10:30Z'
+                data:
+                  id: 21
+                  solicitudId: 12
+                  fecha: '2027-03-03T14:00:00Z'
+                  sala: Laboratorio 3
+                  tutor:
+                    id: 14
+                    nombre: Pablo Cedeño
+                    correo: pablo.cedeno@uteq.edu.ec
+                  tribunal:
+                    presidente:
+                      id: 7
+                      nombre: Carla Mendoza
+                      correo: carla.mendoza@uteq.edu.ec
+                    miembros:
+                      - id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      - id: 11
+                        nombre: Elena Rivas
+                        correo: elena.rivas@uteq.edu.ec
+                  creadaEn: '2027-02-22T15:10:30Z'
+                  actualizadaEn: '2027-02-22T15:10:30Z'
+        '400':
+          $ref: '#/components/responses/AsignacionInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/SolicitudNoExiste'
+        '409':
+          description: |
+            La sala está ocupada a esa hora, un docente ya está en otro tribunal a esa hora, o la solicitud ya tiene una
+            asignación distinta (se cambia con PUT).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: error
+                data: null
+                message: La sala Laboratorio 3 ya está ocupada a esa hora
+                timestamp: '2027-02-22T15:09:40Z'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/BaseNoConfirma'
+
+  /api/v1/asignaciones/{asignacionId}:
+    get:
+      tags: [Asignaciones]
+      summary: Consulta una asignación
+      description: Devuelve los datos vigentes de la asignación (HU-06).
+      operationId: consultarAsignacion
+      parameters:
+        - $ref: '#/components/parameters/AsignacionId'
+      responses:
+        '200':
+          description: La asignación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaAsignacion'
+              example:
+                status: success
+                message: Asignación
+                timestamp: '2027-02-22T15:12:40Z'
+                data:
+                  id: 21
+                  solicitudId: 12
+                  fecha: '2027-03-03T14:00:00Z'
+                  sala: Laboratorio 3
+                  tutor:
+                    id: 14
+                    nombre: Pablo Cedeño
+                    correo: pablo.cedeno@uteq.edu.ec
+                  tribunal:
+                    presidente:
+                      id: 7
+                      nombre: Carla Mendoza
+                      correo: carla.mendoza@uteq.edu.ec
+                    miembros:
+                      - id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      - id: 11
+                        nombre: Elena Rivas
+                        correo: elena.rivas@uteq.edu.ec
+                  creadaEn: '2027-02-22T15:10:30Z'
+                  actualizadaEn: '2027-02-22T15:10:30Z'
+        '400':
+          $ref: '#/components/responses/IdInvalido'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/AsignacionNoExiste'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    put:
+      tags: [Asignaciones]
+      summary: Modifica una asignación
+      description: |
+        Reemplaza la fecha, la sala, el tutor y el tribunal. El cambio queda en el historial con el responsable, que sale
+        del token, la fecha, el valor anterior y el valor nuevo (HU-06).
+      operationId: modificarAsignacion
+      parameters:
+        - $ref: '#/components/parameters/AsignacionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatosAsignacion'
+            example:
+              fecha: '2027-03-03T14:00:00Z'
+              sala: Laboratorio 4
+              tutor:
+                id: 14
+                nombre: Pablo Cedeño
+                correo: pablo.cedeno@uteq.edu.ec
+              tribunal:
+                presidente:
+                  id: 7
+                  nombre: Carla Mendoza
+                  correo: carla.mendoza@uteq.edu.ec
+                miembros:
+                  - id: 9
+                    nombre: Jorge Salazar
+                    correo: jorge.salazar@uteq.edu.ec
+                  - id: 11
+                    nombre: Elena Rivas
+                    correo: elena.rivas@uteq.edu.ec
+      responses:
+        '200':
+          description: Asignación modificada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaAsignacion'
+              example:
+                status: success
+                message: Asignación modificada
+                timestamp: '2027-02-24T13:20:00Z'
+                data:
+                  id: 21
+                  solicitudId: 12
+                  fecha: '2027-03-03T14:00:00Z'
+                  sala: Laboratorio 4
+                  tutor:
+                    id: 14
+                    nombre: Pablo Cedeño
+                    correo: pablo.cedeno@uteq.edu.ec
+                  tribunal:
+                    presidente:
+                      id: 7
+                      nombre: Carla Mendoza
+                      correo: carla.mendoza@uteq.edu.ec
+                    miembros:
+                      - id: 9
+                        nombre: Jorge Salazar
+                        correo: jorge.salazar@uteq.edu.ec
+                      - id: 11
+                        nombre: Elena Rivas
+                        correo: elena.rivas@uteq.edu.ec
+                  creadaEn: '2027-02-22T15:10:30Z'
+                  actualizadaEn: '2027-02-24T13:20:00Z'
+        '400':
+          $ref: '#/components/responses/AsignacionInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/AsignacionNoExiste'
+        '409':
+          description: La sala está ocupada a esa hora, o un docente ya está en otro tribunal a esa hora
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: error
+                data: null
+                message: Carla Mendoza ya está en otro tribunal a esa hora
+                timestamp: '2027-02-24T13:18:05Z'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/BaseNoConfirma'
+
+  /api/v1/asignaciones/{asignacionId}/cambios:
+    get:
+      tags: [Cambios]
+      summary: Lista los cambios de una asignación
+      description: Devuelve el historial, del cambio más reciente al más antiguo (HU-06).
+      operationId: listarCambios
+      parameters:
+        - $ref: '#/components/parameters/AsignacionId'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Una página de cambios. Si la asignación no se ha modificado, la página 1 llega vacía.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaCambios'
+              example:
+                status: success
+                message: Cambios de la asignación
+                timestamp: '2027-02-24T13:25:00Z'
+                data:
+                  elementos:
+                    - id: 5
+                      responsableId: 3
+                      fecha: '2027-02-24T13:20:00Z'
+                      valorAnterior:
+                        fecha: '2027-03-03T14:00:00Z'
+                        sala: Laboratorio 3
+                        tutor:
+                          id: 14
+                          nombre: Pablo Cedeño
+                          correo: pablo.cedeno@uteq.edu.ec
+                        tribunal:
+                          presidente:
+                            id: 7
+                            nombre: Carla Mendoza
+                            correo: carla.mendoza@uteq.edu.ec
+                          miembros:
+                            - id: 9
+                              nombre: Jorge Salazar
+                              correo: jorge.salazar@uteq.edu.ec
+                            - id: 11
+                              nombre: Elena Rivas
+                              correo: elena.rivas@uteq.edu.ec
+                      valorNuevo:
+                        fecha: '2027-03-03T14:00:00Z'
+                        sala: Laboratorio 4
+                        tutor:
+                          id: 14
+                          nombre: Pablo Cedeño
+                          correo: pablo.cedeno@uteq.edu.ec
+                        tribunal:
+                          presidente:
+                            id: 7
+                            nombre: Carla Mendoza
+                            correo: carla.mendoza@uteq.edu.ec
+                          miembros:
+                            - id: 9
+                              nombre: Jorge Salazar
+                              correo: jorge.salazar@uteq.edu.ec
+                            - id: 11
+                              nombre: Elena Rivas
+                              correo: elena.rivas@uteq.edu.ec
+                  pagina: 1
+                  tamano: 10
+                  totalElementos: 1
+                  totalPaginas: 1
+        '400':
+          $ref: '#/components/responses/PaginacionInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/CambiosNoExisten'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token que entrega auth-service al iniciar sesión. Vence en una hora.
+
+  parameters:
+    Pagina:
+      name: pagina
+      in: query
+      description: Número de página, desde 1
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+      example: 1
+    Tamano:
+      name: tamano
+      in: query
+      description: Elementos por página
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 50
+        default: 10
+      example: 10
+    AsignacionId:
+      name: asignacionId
+      in: path
+      required: true
+      description: Id de la asignación
+      schema:
+        $ref: '#/components/schemas/Id'
+      example: 21
+
+  responses:
+    PaginacionInvalida:
+      description: Un parámetro de la ruta o de la consulta no es válido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: 'Datos inválidos. tamano: debe estar entre 1 y 50'
+            timestamp: '2027-02-22T15:12:00Z'
+    IdInvalido:
+      description: El id de la ruta no es un número entero positivo
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: 'Datos inválidos. El id debe ser un número entero positivo'
+            timestamp: '2027-02-22T15:12:40Z'
+    AsignacionInvalida:
+      description: Falta un campo, un valor no es válido, o el tribunal no tiene un presidente y dos miembros distintos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: 'Datos inválidos. tribunal.miembros: deben ser dos'
+            timestamp: '2027-02-22T15:08:12Z'
+    NoAutenticado:
+      description: Falta el token, venció o no es válido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: Falta el token o no es válido
+            timestamp: '2027-02-22T15:12:00Z'
+    SinPermiso:
+      description: El rol del token no es COORDINADOR
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: No tienes permiso para esta operación
+            timestamp: '2027-02-22T15:12:00Z'
+    PaginaNoExiste:
+      description: La página pedida es mayor que la última
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: La página 5 no existe. La última es la 1
+            timestamp: '2027-02-22T15:12:00Z'
+    SolicitudNoExiste:
+      description: Cronograma no tiene esa solicitud. Las recibe de Solicitudes y documentos con el evento EstadoCambiado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: Solicitud no encontrada
+            timestamp: '2027-02-22T15:10:30Z'
+    AsignacionNoExiste:
+      description: No existe una asignación con ese id
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: Asignación no encontrada
+            timestamp: '2027-02-22T15:12:40Z'
+    CambiosNoExisten:
+      description: No existe una asignación con ese id, o la página pedida es mayor que la última
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: Asignación no encontrada
+            timestamp: '2027-02-24T13:25:00Z'
+    ErrorInterno:
+      description: Falla inesperada del servicio
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: Error interno del servicio
+            timestamp: '2027-02-22T15:12:00Z'
+    BaseNoConfirma:
+      description: La base de Cronograma no puede confirmar la asignación. No se guarda nada, para evitar choques de horario.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: error
+            data: null
+            message: No se pudo guardar la asignación. Intenta en unos minutos
+            timestamp: '2027-02-22T15:10:35Z'
+
+  schemas:
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+      example: 12
+
+    Error:
+      description: Formato único de los errores. Es el mismo que devuelven el gateway y los otros servicios del PFC.
+      type: object
+      required: [status, data, message, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [error]
+        data:
+          type: object
+          nullable: true
+          description: Siempre null
+          example: null
+        message:
+          type: string
+          description: Qué falló, en palabras que se le pueden mostrar al usuario
+          example: Asignación no encontrada
+        timestamp:
+          type: string
+          format: date-time
+          example: '2027-02-22T15:12:40Z'
+
+    Exito:
+      description: Campos comunes de las respuestas correctas. Cada una agrega su data.
+      type: object
+      required: [status, message, timestamp, data]
+      properties:
+        status:
+          type: string
+          enum: [success]
+        message:
+          type: string
+          example: Asignación registrada
+        timestamp:
+          type: string
+          format: date-time
+          example: '2027-02-22T15:10:30Z'
+
+    RespuestaAsignaciones:
+      allOf:
+        - $ref: '#/components/schemas/Exito'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PaginaAsignaciones'
+    RespuestaAsignacion:
+      allOf:
+        - $ref: '#/components/schemas/Exito'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Asignacion'
+    RespuestaCambios:
+      allOf:
+        - $ref: '#/components/schemas/Exito'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PaginaCambios'
+
+    Paginacion:
+      type: object
+      required: [pagina, tamano, totalElementos, totalPaginas]
+      properties:
+        pagina:
+          type: integer
+          format: int32
+          example: 1
+        tamano:
+          type: integer
+          format: int32
+          example: 10
+        totalElementos:
+          type: integer
+          format: int64
+          example: 2
+        totalPaginas:
+          type: integer
+          format: int32
+          example: 1
+    PaginaAsignaciones:
+      allOf:
+        - type: object
+          required: [elementos]
+          properties:
+            elementos:
+              type: array
+              items:
+                $ref: '#/components/schemas/Asignacion'
+        - $ref: '#/components/schemas/Paginacion'
+    PaginaCambios:
+      allOf:
+        - type: object
+          required: [elementos]
+          properties:
+            elementos:
+              type: array
+              items:
+                $ref: '#/components/schemas/Cambio'
+        - $ref: '#/components/schemas/Paginacion'
+
+    Docente:
+      type: object
+      required: [id, nombre, correo]
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Id del usuario en auth-service
+          example: 7
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Carla Mendoza
+        correo:
+          type: string
+          format: email
+          example: carla.mendoza@uteq.edu.ec
+
+    Tribunal:
+      type: object
+      required: [presidente, miembros]
+      properties:
+        presidente:
+          $ref: '#/components/schemas/Docente'
+        miembros:
+          type: array
+          description: Dos docentes distintos, y distintos del presidente
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Docente'
+
+    DatosAsignacion:
+      type: object
+      required: [fecha, sala, tutor, tribunal]
+      properties:
+        fecha:
+          type: string
+          format: date-time
+          description: Fecha y hora de la predefensa, en UTC
+          example: '2027-03-03T14:00:00Z'
+        sala:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Laboratorio 3
+        tutor:
+          $ref: '#/components/schemas/Docente'
+        tribunal:
+          $ref: '#/components/schemas/Tribunal'
+
+    AsignacionNueva:
+      allOf:
+        - type: object
+          required: [solicitudId]
+          properties:
+            solicitudId:
+              $ref: '#/components/schemas/Id'
+        - $ref: '#/components/schemas/DatosAsignacion'
+
+    Asignacion:
+      allOf:
+        - type: object
+          required: [id, solicitudId, creadaEn, actualizadaEn]
+          properties:
+            id:
+              type: integer
+              format: int64
+              example: 21
+            solicitudId:
+              $ref: '#/components/schemas/Id'
+            creadaEn:
+              type: string
+              format: date-time
+              example: '2027-02-22T15:10:30Z'
+            actualizadaEn:
+              type: string
+              format: date-time
+              example: '2027-02-22T15:10:30Z'
+        - $ref: '#/components/schemas/DatosAsignacion'
+
+    Cambio:
+      type: object
+      required: [id, responsableId, fecha, valorAnterior, valorNuevo]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 5
+        responsableId:
+          type: integer
+          format: int64
+          description: Id del coordinador que hizo el cambio
+          example: 3
+        fecha:
+          type: string
+          format: date-time
+          description: Momento del cambio, en UTC
+          example: '2027-02-24T13:20:00Z'
+        valorAnterior:
+          $ref: '#/components/schemas/DatosAsignacion'
+        valorNuevo:
+          $ref: '#/components/schemas/DatosAsignacion'

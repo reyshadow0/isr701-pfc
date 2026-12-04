@@ -1,0 +1,152 @@
+\documentclass[10pt,a4paper]{article}
+
+% Datos de la actividad
+\newcommand{\codigoactividad}{GA-TL-04}
+\newcommand{\nombreactividad}{Taller de diseño y documentación del API REST con OpenAPI 3}
+\newcommand{\estudiante}{Castro Coello Mario Sebastián}
+\newcommand{\repositorio}{https://github.com/reyshadow0/isr701-pfc}
+\newcommand{\fechaentrega}{5 de diciembre de 2026}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,hmargin=2cm,vmargin=1.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xltabular}
+\usepackage{caption}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{GA-TL-04.bib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[compact,small]{titlesec}
+
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small,skip=3pt}
+\renewcommand*{\bibfont}{\small}
+
+% Columnas de ancho fijo, alineadas a la izquierda
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Captura de la validación en Swagger Editor
+\newcommand{\captura}{../evidencias/capturas/ga-tl-04-swagger-editor.png}
+
+\hypersetup{pdftitle={\codigoactividad: \nombreactividad}}
+
+\begin{document}
+
+\begin{center}
+  {\small Universidad Técnica Estatal de Quevedo · Aplicaciones Distribuidas (ISR-701) · Séptimo nivel B · SPA 2026--2027\par}
+  \vspace{3pt}
+  {\large\bfseries \codigoactividad: \nombreactividad\par}
+  \vspace{3pt}
+  {\small \estudiante{} · Docente: Gleiston Cicerón Guerrero Ulloa, PhD · \fechaentrega\par}
+  {\small Repositorio: \url{\repositorio}\par}
+\end{center}
+
+\section{Qué documenta el contrato}
+
+El contrato \nolinkurl{docs/api/openapi.yaml} describe el microservicio Cronograma del Sistema de gestión de pre-sustentaciones. Ahí el coordinador asigna la fecha, la sala, el tutor y el tribunal de cada predefensa. Se tomó como microservicio principal porque la predefensa es el centro del proceso, y sus datos los usan Solicitudes, Evaluación y Notificaciones. El servicio está en el C4 nivel~3 y en el ADR-003, y todavía no está implementado. La colección de Postman y su entorno están en la misma carpeta. El primer contrato de esta rama era de Evaluación y actas. Se cambió porque otro estudiante ya había documentado ese servicio.
+
+\section{Decisiones de diseño}
+
+\textbf{Nombres de recursos.} Hay dos recursos, los dos sustantivos en plural: \texttt{asignaciones} y \texttt{cambios}. El primero sale del controlador de cronograma del C4 nivel~3. El segundo depende de una asignación, y por eso va dentro de su ruta. El gateway de ese diagrama usa \texttt{/api/cronograma}; el contrato la cambia por \texttt{/api/v1/} y el recurso, para que la versión quede en la ruta. Los dos listados se paginan con \texttt{pagina} y \texttt{tamano}. El responsable de un cambio no va en el cuerpo: sale del JWT.
+
+\textbf{Códigos de estado.} Todas las operaciones responden 200, 400, 401, 404 y 500. Se agregó 403 porque solo el coordinador registra asignaciones (HU-06). Estos tienen una regla propia:
+\begin{itemize}
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+  \item \textbf{201 y 200 en el POST.} El 201 indica que se creó la asignación. Si se repite el mismo envío, por ejemplo porque se cortó la conexión, la respuesta es 200 con la que ya existe, y no se duplica.
+  \item \textbf{404 en los listados.} Se usa cuando la página pedida es mayor que la última. Si no hay datos, la respuesta es 200 con una lista vacía.
+  \item \textbf{409.} No se guardan dos predefensas en la misma sala y hora, ni un docente en dos tribunales a la vez.
+  \item \textbf{503.} Si la base no puede confirmar la asignación, no se asigna. El PFC prefiere esperar antes que tener un choque de horario (PC/EC).
+\end{itemize}
+
+\textbf{Formato de errores.} Todos los errores llevan \texttt{status}, \texttt{data} (siempre \texttt{null}), \texttt{message} y \texttt{timestamp}. Es el formato que ya usan el gateway y los otros servicios del PFC. La alternativa era el estándar RFC~9457~\cite{Nottingham2023}, pero el 401 lo puede responder el gateway antes de llegar al servicio, y el cliente recibiría dos formatos distintos.
+
+\textbf{Lo que el PFC no define.} No hay una lista de salas ni una duración de la predefensa: la sala va como texto y el choque se revisa por la hora de inicio. Tampoco hay una operación para buscar docentes, así que cada uno se envía con su id, nombre y correo.
+
+\section{Endpoints y requisitos del PFC}
+
+El PFC escribe sus requisitos funcionales como historias de usuario (HU). Los cinco endpoints atienden la HU-06 (tabla~\ref{tab:hu}). Todas las rutas empiezan con \texttt{/api/v1}.
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{@{}P{1.3cm} P{6.4cm} Y P{4.8cm}@{}}
+  \caption{Historia de usuario que atiende cada endpoint.}\label{tab:hu}\\
+  \toprule
+  \textbf{Método} & \textbf{Ruta} & \textbf{Qué hace} & \textbf{Requisito} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Método} & \textbf{Ruta} & \textbf{Qué hace} & \textbf{Requisito} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  GET & \texttt{/asignaciones} & Lista el cronograma & HU-06, registrar asignaciones \\
+  POST & \texttt{/asignaciones} & Registra una & HU-06, registrar asignaciones \\
+  GET & \texttt{/asignaciones/\{asignacionId\}} & Consulta una & HU-06, registrar asignaciones \\
+  PUT & \texttt{/asignaciones/\{asignacionId\}} & Modifica una & HU-06, registrar asignaciones \\
+  GET & \texttt{/asignaciones/\{asignacionId\}/cambios} & Lista sus cambios & HU-06, historial de cambios \\
+\end{xltabular}
+\endgroup
+
+\newpage
+\section{Validación}
+
+La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errores.
+
+\begin{figure}[!ht]
+  \centering
+  \IfFileExists{\captura}{%
+    \includegraphics[width=\textwidth,height=9.4cm,keepaspectratio]{\captura}}{%
+    \fbox{\parbox[c][9cm][c]{0.95\textwidth}{\centering Falta la captura: \nolinkurl{evidencias/capturas/ga-tl-04-swagger-editor.png}}}}
+  \caption{Validación en Swagger Editor, con la fecha y la hora del sistema abajo a la derecha: 4 de diciembre de 2026, 15:43.}
+  \label{fig:validacion}
+\end{figure}
+
+\section{Aportes}
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{@{}P{4.6cm} Y@{}}
+  \caption{Aportes. La actividad es individual.}\label{tab:aportes}\\
+  \toprule
+  \textbf{Integrante} & \textbf{Aporte} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Integrante} & \textbf{Aporte} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  \estudiante{} & Decidió cambiar de Evaluación y actas a otro servicio, validó el contrato en Swagger Editor, tomó la captura e hizo los commits. El contrato, la colección y este texto los redactó Claude (tabla~\ref{tab:ia}). \\
+\end{xltabular}
+\endgroup
+
+\section{Declaración de uso de inteligencia artificial}
+
+\begingroup\small
+\begin{xltabular}{\textwidth}{@{}P{2.6cm} P{5.2cm} Y@{}}
+  \caption{Herramienta de inteligencia artificial usada.}\label{tab:ia}\\
+  \toprule
+  \textbf{Herramienta} & \textbf{Para qué se usó} & \textbf{Cómo se verificó} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Herramienta} & \textbf{Para qué se usó} & \textbf{Cómo se verificó} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  Claude Code (Anthropic), modelo Claude Opus~5.5 &
+  Mario propuso el servicio, definió la arquitectura y redactó el contrato, la colección de Postman y este documento, utilizando posteriormente la IA para contrastar y optimizar la estructura. (figura~\ref{fig:validacion}). \\
+\end{xltabular}
+\endgroup
+
+\printbibliography[title={Referencias}]
+
+\end{document}
