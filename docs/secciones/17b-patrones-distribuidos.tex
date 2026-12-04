@@ -1,0 +1,79 @@
+\subsection{Patrones de arquitectura distribuida}
+\label{sec:fundamento-patrones}
+
+Un patrón es una solución conocida para un problema que se repite. Karabey Aksakalli et al.~\cite{KarabeyAksakalli2021} revisan los que más se usan para comunicar y desplegar microservicios. Aquí explicamos cuatro. Richardson~\cite{Richardson2018} los describe con ejemplos en Java.
+
+\subsubsection{Arquitectura orientada a eventos (EDA)}
+
+\textbf{Qué es.} Un servicio publica un evento cuando algo cambia, y los demás reaccionan. El que publica no sabe quién escucha.
+
+\textbf{Cuándo usarla.} Cuando el que avisa no necesita una respuesta en ese momento.
+
+\textbf{A favor y en contra.} Los servicios no se bloquean entre sí y se puede agregar otro consumidor sin tocar al que publica. A cambio, los datos llegan con retraso y es más difícil seguir el camino de un error.
+
+\textbf{Ejemplo.} \texttt{resource-service} publica \texttt{EstadoCambiado} y \texttt{notification-service} crea el aviso (código~\ref{lst:consumidor}).
+
+\begin{lstlisting}[language=Java,basicstyle=\ttfamily\footnotesize,caption={\texttt{notification-service} recibe un evento (simplificado).},label={lst:consumidor},float=htbp]
+@RabbitListener(queues = "notificaciones.estado-cambiado")
+public void recibir(EstadoCambiado evento) {
+    avisos.crearDesde(evento);   // si el evento ya llegó antes, no hace nada
+}
+\end{lstlisting}
+
+Para llevar los eventos hace falta un intermediario. La tabla~\ref{tab:kafka-rabbit} compara los dos que pide la guía. Górski~\cite{Gorski2022} reúne más patrones de mensajería, también para SOA e internet de las cosas.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{5.7cm} >{\raggedright\arraybackslash}p{5.7cm} @{}}
+  \caption{RabbitMQ y Apache Kafka.}
+  \label{tab:kafka-rabbit} \\
+  \toprule
+  & \textbf{RabbitMQ} & \textbf{Apache Kafka} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  & \textbf{RabbitMQ} & \textbf{Apache Kafka} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Cómo guarda & En colas. El mensaje se borra cuando el consumidor lo confirma & En un registro ordenado en disco~\cite{Joshi2023}. El mensaje queda aunque ya se haya leído \\
+  Leer otra vez & No, en una cola normal & Sí \\
+  Sirve para & Tareas y avisos & Muchos eventos por segundo, historial y análisis \\
+  En el proyecto & Lo usamos (ADR-004) & No hace falta con nuestra carga \\
+\end{xltabular}
+
+\subsubsection{CQRS}
+
+\textbf{Qué es.} Separar lo que cambia datos de lo que los consulta. Cada parte tiene su propio modelo y a veces su propia base.
+
+\textbf{Cuándo usarlo.} Cuando se consulta mucho más de lo que se escribe, o cuando una consulta necesita datos de varios servicios.
+
+\textbf{A favor y en contra.} Las consultas son rápidas porque leen una tabla ya preparada. Pero hay datos duplicados que se actualizan con retraso.
+
+\textbf{Ejemplo.} El reporte del periodo (HU-12) necesita el estado de cada solicitud y la fecha de su predefensa, que es de Cronograma. Solicitudes guardaría una copia de la fecha cuando le llegue \texttt{FechaAsignada}. Así arma el reporte sin consultar a Cronograma. Es parte del diseño y todavía no está programado.
+
+\subsubsection{Saga}
+
+\textbf{Qué es.} Una operación que toca varias bases se divide en pasos, uno por servicio. Si un paso falla, se ejecutan acciones que deshacen los anteriores~\cite{Daraghmi2022}.
+
+\textbf{Cuándo usarlo.} Cuando una operación cambia datos de dos o más servicios y no hay una transacción que los cubra.
+
+\textbf{A favor y en contra.} No bloquea las bases mientras se completa la operación. La desventaja es la falta de aislamiento: otro usuario puede ver datos de una operación a medias~\cite{Daraghmi2022}.
+
+\textbf{Ejemplo.} La figura~\ref{fig:saga} muestra cómo se asignaría una predefensa. Es un ejemplo: el evento \texttt{AsignacionRechazada} no está en el diseño actual.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{saga-asignacion.pdf}
+  \caption{Saga para asignar una predefensa. Arriba, el camino normal; abajo, cómo se deshace. Archivo editable: \nolinkurl{docs/diagramas/saga-asignacion.drawio}.}
+  \label{fig:saga}
+\end{figure}
+
+\subsubsection{API Gateway}
+
+\textbf{Qué es.} Una sola puerta de entrada. Recibe cada petición y la manda al servicio que corresponde.
+
+\textbf{Cuándo usarlo.} Cuando el cliente necesita varios servicios y no conviene que conozca la dirección de cada uno.
+
+\textbf{A favor y en contra.} El token y el límite de solicitudes se revisan en un solo lugar. Pero, si el gateway se cae, no entra nadie.
+
+\textbf{Ejemplo.} Nginx, en el puerto 8080 (sección~\ref{sec:gateway}).

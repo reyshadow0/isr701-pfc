@@ -1,0 +1,101 @@
+\subsection{Del monolito a los microservicios}
+\label{sec:fundamento-evolucion}
+
+\subsubsection{Tres formas de armar un sistema}
+
+La figura~\ref{fig:evolucion} muestra nuestro sistema de las tres formas.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{evolucion-arquitectura.pdf}
+  \caption{El sistema de pre-sustentaciones como monolito, con SOA y con microservicios. Archivo editable: \nolinkurl{docs/diagramas/evolucion-arquitectura.drawio}.}
+  \label{fig:evolucion}
+\end{figure}
+
+\textbf{Monolito.} Todo está en un solo programa con una sola base. Es lo más fácil de empezar. El problema aparece cuando crece: un cambio pequeño obliga a probar y desplegar todo.
+
+\textbf{Arquitectura orientada a servicios (SOA).} Organiza capacidades que pueden ser de distintos dueños y las ofrece como servicios~\cite{OASIS2006}. Sus ideas principales son:
+\begin{itemize}
+  \item el servicio se usa por una interfaz descrita, sin saber cómo está hecho por dentro;
+  \item quien lo necesita puede encontrarlo y saber en qué condiciones se usa;
+  \item llamarlo tiene un efecto conocido, como devolver un dato o cambiar un estado.
+\end{itemize}
+En muchas empresas los servicios quedaron unidos por un bus central. Raj y Ravichandra~\cite{Raj2022} explican que, al desplegarla, una aplicación SOA todavía se considera un monolito.
+
+\textbf{Microservicios.} Toman la idea de SOA, pero cada servicio es pequeño, tiene su base y se despliega solo~\cite{Newman2021}. El costo es que hay más piezas y que las llamadas por la red pueden fallar.
+
+\subsubsection{Comparación}
+
+La tabla~\ref{tab:evolucion} compara las tres con números de nuestro sistema, que tiene cinco áreas de negocio.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{3.4cm} @{}}
+  \caption{Monolito, SOA y microservicios en el sistema de pre-sustentaciones.}
+  \label{tab:evolucion} \\
+  \toprule
+  & \textbf{Monolito} & \textbf{SOA con bus} & \textbf{Microservicios} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  & \textbf{Monolito} & \textbf{SOA con bus} & \textbf{Microservicios} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Programas que se despliegan & 1 & 3 y el bus & 5 y el gateway \\
+  Bases de datos & 1 & 1 compartida & 5 \\
+  Áreas que se vuelven a desplegar si cambian los avisos & 5 de 5 & 1 de 5, o todas si cambia el bus & 1 de 5 \\
+  Áreas que caen si fallan los avisos & Hasta 5 de 5 & 1 de 5; todas si falla el bus & 1 de 5 \\
+  Para atender más solicitudes & Se copia todo el programa & Se copia el servicio; el bus es el límite & Se copia solo ese servicio \\
+\end{xltabular}
+
+La sección~\ref{sec:actualizar} muestra cuánto tardamos en actualizar un solo servicio y qué pasó con los demás.
+
+Los microservicios no siempre rinden más. Blinowski et al.~\cite{Blinowski2022} hicieron la misma aplicación de las dos formas. En una sola máquina ganó el monolito, y en la nube agregar más instancias mejoró el rendimiento solo hasta cierto punto. Nosotros los elegimos para que las partes no caigan juntas (ADR-001).
+
+\subsubsection{Las nueve características de los microservicios}
+
+Lewis y Fowler~\cite{Lewis2014} describen nueve. La tabla~\ref{tab:nueve} dice cómo las cumplimos.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{9.4cm} @{}}
+  \caption{Las nueve características y nuestro sistema.}
+  \label{tab:nueve} \\
+  \toprule
+  \textbf{Característica} & \textbf{En nuestro sistema} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Característica} & \textbf{En nuestro sistema} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Componentes como servicios & Cada área es un servicio que se levanta aparte \\
+  Organización por áreas de negocio & Usuarios, Solicitudes, Cronograma, Evaluación y Notificaciones \\
+  Productos, no proyectos & La cumplimos a medias: el curso termina y nadie queda a cargo del sistema \\
+  Lógica en los servicios y comunicación simple & Nginx y RabbitMQ solo llevan mensajes. Las reglas están en los servicios \\
+  Gobierno descentralizado & Cada servicio puede usar otra tecnología. Usamos la misma en los tres para repartirnos mejor el trabajo \\
+  Datos descentralizados & Una base por servicio (ADR-003) \\
+  Infraestructura automatizada & Docker Compose levanta todo. Faltan las pruebas automáticas en cada cambio \\
+  Diseño para fallos & Tiempos de espera, reintentos y cola de fallidos (sección~\ref{sec:resiliencia}) \\
+  Diseño evolutivo & Se agrega un servicio sin tocar los demás, como haremos con Cronograma \\
+\end{xltabular}
+
+\subsubsection{Un ejemplo en código}
+
+En un monolito, cambiar el estado y crear el aviso cabe en una sola transacción. Con microservicios el aviso es de otro servicio y de otra base. Por eso \texttt{resource-\allowbreak service} guarda el cambio junto con un evento, y el aviso se crea después (código~\ref{lst:mono-micro}).
+
+\begin{lstlisting}[language=Java,basicstyle=\ttfamily\footnotesize,caption={El mismo cambio en un monolito (ejemplo) y en nuestro \texttt{resource-service} (simplificado).},label={lst:mono-micro},float=htbp]
+// Monolito: una transacción para las dos cosas
+@Transactional
+void cambiarEstado(Solicitud s, Estado nuevo) {
+    s.cambiarEstado(nuevo);
+    avisos.save(new Aviso(s.getEstudianteId(), nuevo));
+}
+
+// Microservicios: el aviso lo crea otro servicio cuando le llega el evento
+@Transactional
+void cambiarEstado(Solicitud s, Estado nuevo) {
+    s.cambiarEstado(nuevo);
+    outbox.save(new EventoPendiente("EstadoCambiado", s));
+}
+\end{lstlisting}
