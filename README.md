@@ -156,6 +156,21 @@ pdflatex main.tex
 
 El resultado es `docs/main.pdf`.
 
+### Documento de GA-TL-04
+
+El taller individual GA-TL-04 (contrato OpenAPI de Cronograma) tiene su propio documento,
+`docs/GA-TL-04.tex`. Se compila igual, dentro de `docs/`:
+
+```bash
+pdflatex GA-TL-04.tex
+biber GA-TL-04
+pdflatex GA-TL-04.tex
+pdflatex GA-TL-04.tex
+```
+
+Usa también los paquetes `xltabular`, `caption` y `titlesec`. El contrato está en `docs/api/openapi.yaml`, y la
+colección de Postman con su entorno, en `docs/api/cronograma.postman_*.json`.
+
 ### Dependencias
 
 Paquetes de LaTeX: `fontenc`, `inputenc`, `babel` (idioma `spanish`), `lmodern`, `microtype`,
