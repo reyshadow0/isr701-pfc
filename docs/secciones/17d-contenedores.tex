@@ -1,0 +1,69 @@
+\subsection{Contenedores con Docker y orquestación con Kubernetes}
+\label{sec:fundamento-contenedores}
+
+\subsubsection{Máquinas virtuales y contenedores}
+
+Las dos sirven para correr varios programas aislados en un mismo servidor. La diferencia está en qué lleva cada una (figura~\ref{fig:vm-contenedores}). Una máquina virtual trae un sistema operativo completo. Los contenedores comparten el del servidor y cada uno lleva solo su programa y sus librerías~\cite{Kubernetes2026}. Por eso ocupan menos y arrancan más rápido. A cambio, están menos aislados: un fallo del kernel afecta a todos.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{vm-contenedores.pdf}
+  \caption{Los servicios del proyecto en máquinas virtuales y en contenedores. Archivo editable: \nolinkurl{docs/diagramas/vm-contenedores.drawio}.}
+  \label{fig:vm-contenedores}
+\end{figure}
+
+\subsubsection{Cómo funciona Docker}
+
+Docker tiene cuatro piezas:
+\begin{itemize}
+  \item \textbf{Imagen:} una plantilla de solo lectura con el programa y todo lo que necesita.
+  \item \textbf{Contenedor:} una imagen en ejecución. De una imagen pueden salir varios.
+  \item \textbf{Registro:} el lugar de donde se descargan las imágenes, como Docker Hub. De ahí salen las de Nginx, PostgreSQL y RabbitMQ.
+  \item \textbf{Daemon:} el proceso que construye las imágenes y maneja los contenedores. El comando \texttt{docker} le pide todo a él.
+\end{itemize}
+
+La imagen se describe en un Dockerfile. \texttt{FROM} dice de qué imagen se parte, \texttt{COPY} copia archivos, \texttt{RUN} ejecuta un comando al construir y \texttt{ENTRYPOINT} es lo que corre al arrancar. El código~\ref{lst:dockerfile} es el de nuestro servicio. Cuando el sistema tiene varios contenedores, Docker Compose los describe todos en un archivo, con sus redes y volúmenes (sección~\ref{sec:contenerizacion}).
+
+\subsubsection{Kubernetes}
+
+Compose trabaja en una sola máquina. Kubernetes maneja contenedores en varias y reemplaza los que fallan~\cite{Kubernetes2026}. Sus piezas principales son:
+\begin{itemize}
+  \item \textbf{Pod:} la unidad más pequeña, con uno o más contenedores.
+  \item \textbf{Deployment:} cuántas copias del pod tiene que haber. Si una se cae, crea otra.
+  \item \textbf{Service:} un nombre fijo para llegar a los pods, aunque cambien de dirección.
+  \item \textbf{Ingress:} la entrada desde afuera. Hace parte de lo que hoy hace nuestro Nginx.
+\end{itemize}
+
+El código~\ref{lst:k8s} muestra cómo se pedirían tres réplicas de \texttt{resource-service}. Es un ejemplo: el proyecto no usa Kubernetes (ADR-005). Al~Qassem et al.~\cite{AlQassem2024} revisan las herramientas que ajustan solas la cantidad de réplicas según la carga, que sería el paso siguiente.
+
+\begin{lstlisting}[language=yaml,basicstyle=\ttfamily\footnotesize,caption={Ejemplo de Deployment con tres réplicas.},label={lst:k8s},float=htbp]
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: resource-service
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: resource-service }
+  template:
+    metadata:
+      labels: { app: resource-service }
+    spec:
+      containers:
+        - name: resource-service
+          image: presus/resource-service:2.0.0
+          ports:
+            - containerPort: 8002
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8002 }
+\end{lstlisting}
+
+\subsubsection{Despliegue blue-green y canary}
+
+Los dos sirven para publicar una versión nueva sin apagar el sistema. Malhotra et al.~\cite{Malhotra2024} los comparan con otras formas de desplegar.
+\begin{itemize}
+  \item \textbf{Blue-green.} La versión nueva se levanta completa al lado de la actual y todo el tráfico pasa a ella de una vez. Si falla, se vuelve a la anterior. Mientras tanto hace falta el doble de recursos.
+  \item \textbf{Canary.} La versión nueva recibe primero una parte pequeña del tráfico, por ejemplo el 5~\%. Si todo va bien, esa parte crece. El error afecta a menos usuarios, pero hay que vigilar dos versiones a la vez.
+\end{itemize}
+
+En la semana de predefensas usaríamos \emph{blue-green}. Son pocos usuarios, así que una muestra del 5~\% no diría mucho, y volver a la versión anterior es rápido.
