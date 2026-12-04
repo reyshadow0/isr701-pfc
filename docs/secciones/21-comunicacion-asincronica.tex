@@ -1,0 +1,94 @@
+\section{Comunicación asincrónica}
+\label{sec:asincronica}
+
+En la entrega 1 decidimos qué interacciones son síncronas y cuáles no (sección~\ref{sec:comunicacion}). Aquí explicamos cómo funcionan las asíncronas: qué eventos hay, quién los publica, quién los recibe y qué pasa cuando alguno de los dos está caído. La decisión y las opciones que descartamos están en el ADR-004.
+
+\subsection{Eventos, productores y consumidores}
+\label{sec:eventos}
+
+Todos los eventos pasan por un intercambio de RabbitMQ de tipo \emph{topic}, \texttt{presus.eventos}. Cada consumidor tiene su propia cola, así que el productor no sabe quién lo escucha. La tabla~\ref{tab:eventos} muestra los tres eventos del C4 nivel 3 (figura~\ref{fig:c4-n3}). La prueba de concepto implementa \texttt{EstadoCambiado}, de Solicitudes y documentos a Notificaciones.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.95cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.85cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{2.4cm} @{}}
+  \caption{Eventos del sistema.}
+  \label{tab:eventos} \\
+  \toprule
+  \textbf{Evento} & \textbf{Productor} & \textbf{Consumidores} & \textbf{Cuándo se publica} & \textbf{En esta entrega} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Evento} & \textbf{Productor} & \textbf{Consumidores} & \textbf{Cuándo se publica} & \textbf{En esta entrega} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \texttt{EstadoCambiado} & Solicitudes y documentos (\texttt{resource-\allowbreak service}) & Notificaciones (\texttt{notification-\allowbreak service}) y Cronograma & Al crear una solicitud y en cada cambio de estado & Implementado hacia Notificaciones \\
+  \texttt{FechaAsignada} & Cronograma & Solicitudes, Evaluación y Notificaciones & Al asignar fecha, sala y tribunal & Solo en el diseño \\
+  \texttt{ActaFirmada} & Evaluación y actas & Notificaciones & Al firmarse el acta & Solo en el diseño \\
+\end{xltabular}
+
+\subsection{Esquema de \texttt{EstadoCambiado}}
+\label{sec:esquema-evento}
+
+El evento viaja en JSON. El código~\ref{lst:evento} muestra un ejemplo con datos inventados. El esquema completo, en formato JSON Schema, está en \nolinkurl{docs/api/eventos/estado-cambiado.schema.json}.
+
+\begin{lstlisting}[caption={Ejemplo del evento \texttt{EstadoCambiado}.},label={lst:evento},float=htbp]
+{
+  "eventoId": "5f0c2f5e-7a38-4c55-9d0e-2b1c6a1f7e43",
+  "tipo": "EstadoCambiado",
+  "version": 1,
+  "ocurridoEn": "2026-12-03T15:20:31Z",
+  "solicitudId": 7,
+  "estudianteId": 12,
+  "estadoAnterior": "EN_REVISION",
+  "estadoNuevo": "OBSERVADA",
+  "observacion": "Falta el capítulo 3"
+}
+\end{lstlisting}
+
+Tres campos tienen una función que no se ve a simple vista:
+\begin{itemize}
+  \item \texttt{eventoId} identifica el evento. Si llega dos veces, el consumidor reconoce el repetido y no crea otro aviso.
+  \item \texttt{version} permite cambiar el esquema. Agregar un campo opcional no la sube; quitar o renombrar uno, sí.
+  \item \texttt{estadoAnterior} es \texttt{null} cuando la solicitud se acaba de crear.
+\end{itemize}
+
+El evento lleva el id del estudiante y no su nombre ni su correo. Esos datos son de Usuarios, y el aviso de estado tampoco los necesita. Tampoco lleva notas (HU-11).
+
+\subsection{Camino de un evento}
+\label{sec:camino-evento}
+
+\begin{enumerate}
+  \item El coordinador cambia el estado con \texttt{PATCH /api/resources/\{id\}/estado}.
+  \item \texttt{resource-service} guarda el estado nuevo y el evento en su base, en la misma transacción. El evento queda en la tabla \texttt{outbox}. Si la transacción falla, no queda ninguno de los dos.
+  \item El coordinador recibe su respuesta en ese momento. No espera a RabbitMQ ni a Notificaciones.
+  \item Cada segundo, un proceso de \texttt{resource-service} lee los eventos pendientes y los publica. Marca uno como enviado solo cuando RabbitMQ confirma que lo recibió y que había una cola para él.
+  \item RabbitMQ lo deja en la cola \texttt{notificaciones.estado-cambiado}.
+  \item \texttt{notification-service} lo lee, revisa que el \texttt{eventoId} no esté repetido y guarda el aviso. El estudiante lo ve en \texttt{GET /api/notifications}.
+\end{enumerate}
+
+\subsection{Qué pasa si algo está caído}
+\label{sec:consumidor-caido}
+
+La tabla~\ref{tab:fallos-eventos} recorre los fallos posibles. En ninguno se detiene el cambio de estado; lo que cambia es cuándo llega el aviso.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{6.6cm} >{\raggedright\arraybackslash}p{4.8cm} @{}}
+  \caption{Fallos en la comunicación asincrónica.}
+  \label{tab:fallos-eventos} \\
+  \toprule
+  \textbf{Fallo} & \textbf{Qué hace el sistema} & \textbf{Qué ve el usuario} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Fallo} & \textbf{Qué hace el sistema} & \textbf{Qué ve el usuario} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  El consumidor está caído (\texttt{notification-\allowbreak service}) & El evento espera en la cola. La cola es durable y el mensaje es persistente, así que también sobreviven a un reinicio de RabbitMQ. Cuando el servicio vuelve, los lee todos & El cambio de estado funciona. No puede consultar sus avisos hasta que el servicio vuelva, y entonces aparecen los pendientes \\
+  RabbitMQ está caído & El evento se queda en la tabla \texttt{outbox} y se reintenta cada segundo & El cambio de estado funciona. El aviso llega cuando RabbitMQ vuelve \\
+  La cola todavía no existe (primer arranque) & RabbitMQ devuelve el mensaje y el evento sigue pendiente en \texttt{outbox} & El aviso llega cuando arranca \texttt{notification-\allowbreak service} \\
+  El evento llega dos veces & El segundo tiene un \texttt{eventoId} ya guardado y se descarta & Un solo aviso \\
+  El consumidor no puede procesar un mensaje & Lo intenta tres veces y lo pasa a la cola \texttt{notificaciones.\allowbreak estado-cambiado.\allowbreak fallidos}. Los demás siguen su camino & Ese aviso no llega hasta que alguien revise la cola \\
+\end{xltabular}
+
+El último caso es el más delicado, porque el sistema no lo arregla solo. Si la base de Notificaciones está caída más tiempo que los tres intentos, los mensajes de ese rato terminan en la cola de fallidos, y hay que devolverlos a mano con \texttt{rabbitmqadmin}, dentro del contenedor de RabbitMQ. El panel de administración no queda abierto.
