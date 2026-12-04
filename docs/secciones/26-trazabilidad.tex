@@ -1,0 +1,40 @@
+\section{Matriz de trazabilidad}
+\label{sec:trazabilidad}
+
+La tabla~\ref{tab:trazabilidad} une cada requisito con el servicio que lo atiende y con su endpoint o evento. Las rutas van sin el prefijo \texttt{/api}. En la última columna, \emph{Sí} quiere decir que funciona en la prueba de concepto; \emph{En parte}, que falta algo de lo que pide la historia; y \emph{Diseño}, que está en el C4 nivel 3 (figura~\ref{fig:c4-n3}) y todavía no se programa.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{4.9cm} >{\raggedright\arraybackslash}p{2.7cm} @{}}
+  \caption{Requisitos, servicios y endpoints o eventos.}
+  \label{tab:trazabilidad} \\
+  \toprule
+  \textbf{Requisito} & \textbf{Servicio} & \textbf{Endpoint o evento} & \textbf{Implementado} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Requisito} & \textbf{Servicio} & \textbf{Endpoint o evento} & \textbf{Implementado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  HU-01 Registrar solicitud & Solicitudes y documentos & \texttt{POST /resources} & Sí \\
+  HU-02 Entregar informe & Solicitudes y documentos & Carga del PDF a MinIO & Diseño \\
+  HU-03 Adjuntar reporte de similitud & Solicitudes y documentos & \texttt{PUT /resources/\{id\}} & En parte: solo el porcentaje \\
+  HU-04 Consultar estado & Solicitudes y documentos & \texttt{GET /resources/\{id\}} & Sí \\
+  HU-05 Revisar solicitudes & Solicitudes y documentos & \texttt{GET /resources?estado=} & En parte: falta filtrar por periodo \\
+  HU-06 Registrar asignaciones & Cronograma & \texttt{POST /cronograma}, \texttt{PUT /asignaciones/\{id\}}, evento \texttt{FechaAsignada} & Diseño \\
+  HU-07 Consultar expedientes asignados & Evaluación y actas, con apoyo de Solicitudes & \texttt{GET /expedientes-\allowbreak asignados} & Diseño \\
+  HU-08 Registrar evaluación & Evaluación y actas & \texttt{POST /evaluaciones} & Diseño \\
+  HU-09 Generar acta & Evaluación y actas & \texttt{POST /actas}, evento \texttt{ActaFirmada} & Diseño \\
+  HU-10 Entregar corrección & Solicitudes y documentos & \texttt{PATCH /resources/\{id\}/estado} y carga del PDF & En parte: el estado, sin el PDF \\
+  HU-11 Recibir avisos & Notificaciones & Evento \texttt{EstadoCambiado}, \texttt{GET /notifications} & En parte: falta el correo \\
+  HU-12 Generar reportes & Solicitudes y documentos & Copia de \texttt{FechaAsignada} & Diseño \\
+  \midrule
+  RNF-01 Capacidad documental & Solicitudes y documentos & Carga del PDF a MinIO & Diseño \\
+  RNF-02 Disponibilidad & Todos & Pruebas P-15, P-16, P-17 y P-22 & En parte: falta medirla por un mes \\
+  RNF-03 Computadora y celular & Aplicación web & --- & Diseño \\
+  RNF-04 Conservación documental & Evaluación y actas & --- & Diseño \\
+  RNF-05 Concurrencia & API Gateway & Límite de solicitudes (P-13) & En parte: falta la prueba con 30 usuarios \\
+  RNF-06 Confidencialidad & Usuarios y cada servicio & \texttt{POST /auth/login}, \texttt{GET /auth/validate} y permisos por rol & En parte: falta la regla de los tribunales \\
+\end{xltabular}
+
+De las doce historias, dos funcionan completas, cuatro en parte y seis están en el diseño.
