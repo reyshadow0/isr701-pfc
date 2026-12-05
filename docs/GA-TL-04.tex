@@ -104,7 +104,7 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
 \begin{figure}[!ht]
   \centering
   \IfFileExists{\captura}{%
-    \includegraphics[width=\textwidth,height=8.5cm,keepaspectratio]{\captura}}{%
+    \includegraphics[width=\textwidth,height=7.5cm,keepaspectratio]{\captura}}{%
     \fbox{\parbox[c][9cm][c]{0.95\textwidth}{\centering Falta la captura: \nolinkurl{evidencias/capturas/ga-tl-04-swagger-editor.png}}}}
   \caption[Validación en Swagger Editor]{\small Validación en Swagger Editor, con la fecha y la hora del sistema abajo a la derecha: 4 de diciembre de 2026, 15:43.}
   \label{fig:validacion}
@@ -129,6 +129,7 @@ La colección incluye comprobaciones para las cinco operaciones de la HU-06. Ver
   \endlastfoot
   \estudiante{} & Decidió cambiar de Evaluación y actas a otro servicio, validó el contrato en Swagger Editor, tomó la captura e hizo los commits. El contrato, la colección y este texto los redactó Claude (tabla~\ref{tab:ia}). \\
   Cedeño Intriago Jilmar Jesús & Preparación de las comprobaciones de calidad de la colección de Cronograma para los cinco endpoints. \\
+  Steven Fernando Pozo Castillo & Solicitó revisar y publicar la corrección de \texttt{Location} en la respuesta \texttt{201} de Postman. La corrección y su verificación se realizaron con asistencia de IA (commit \texttt{937d266}). \\
 \end{longtable}
 \endgroup
 
@@ -154,6 +155,8 @@ La colección incluye comprobaciones para las cinco operaciones de la HU-06. Ver
   \textbf{Jilmar Cedeño}\par ChatGPT (OpenAI) &
   Usé ChatGPT como apoyo para preparar las comprobaciones de los cinco endpoints en Postman y documentar mi aporte. &
   Las comprobaciones se ejecutaron localmente con los 35 ejemplos guardados y seis respuestas incorrectas simuladas. \\
+  \addlinespace
+  \textbf{Steven Pozo}\par Codex (OpenAI) & Detectó y corrigió la cabecera \texttt{Location} vacía en el ejemplo \texttt{201} de Postman. & Se comparó la ruta con el ejemplo de OpenAPI y con el identificador del recurso en el cuerpo JSON. \\
 \end{longtable}
 \endgroup
 
