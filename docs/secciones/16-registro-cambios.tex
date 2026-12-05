@@ -1,0 +1,40 @@
+\section{Registro de cambios frente a la entrega 1}
+\label{sec:registro-cambios}
+
+La tabla~\ref{tab:registro-cambios} muestra qué cambió, por qué y dónde quedó la decisión. Las secciones de la entrega 1 se mantienen como estaban, para que se vea el punto de partida. Si algo no coincide, vale lo de esta entrega.
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{2.0cm} @{}}
+  \caption{Cambios frente a la entrega 1.}
+  \label{tab:registro-cambios} \\
+  \toprule
+  \textbf{Decisión de la entrega 1} & \textbf{Qué la motivó a cambiar} & \textbf{Cambio realizado} & \textbf{Registro} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Decisión de la entrega 1} & \textbf{Qué la motivó a cambiar} & \textbf{Cambio realizado} & \textbf{Registro} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  API Gateway con Spring Cloud Gateway & La guía de práctica pide Nginx & Nginx en el puerto 8080. Redis deja de hacer falta & ADR-006 \\
+  \addlinespace
+  Esqueleto en Python con gRPC & El C4 nivel 2 decía Spring Boot, y la entrega pide base de datos, API y contenedores & Tres servicios nuevos en Spring Boot con Java 21. El esqueleto queda como antecedente & ADR-005 \\
+  \addlinespace
+  Límite por usuario y por IP (R05) & La guía pide 100 solicitudes por minuto por IP & Límite solo por IP. El riesgo que trae está en R09 & ADR-006 \\
+  \addlinespace
+  Eventos por RabbitMQ, sin definir qué pasa si falla la publicación & Un evento se perdía si RabbitMQ estaba caído & Tabla \emph{outbox}, confirmación de RabbitMQ y cola de fallidos & ADR-004 \\
+  \addlinespace
+  Servicios definidos, sin decir dónde queda la consulta del tribunal & Al revisar el C4 nivel 3 no estaba claro quién atiende HU-07 & HU-07 queda en Evaluación y actas. Solicitudes entrega el PDF & ADR-003 \\
+  \addlinespace
+  C4 solo hasta el nivel 2 & La entrega pide el nivel 3, actualizado después de FORM-TL-02 & C4 nivel 3 a partir del que hizo el grupo CLQR (tabla~\ref{tab:cambios-c4-n3}) & ADR-003 \\
+\end{xltabular}
+
+\subsection{Qué no aplicamos y por qué}
+\label{sec:no-aplicado}
+
+\begin{itemize}
+  \item \textbf{Los cinco servicios.} El plan de la entrega 1 decía que en esta entrega estarían los cinco (tabla~\ref{tab:cronograma}). Hicimos los tres que pide la guía. Cronograma y Evaluación y actas están en el diseño y pasan a la entrega 3.
+  \item \textbf{MinIO y la carga de archivos PDF.} La solicitud guarda el título, el tutor y el porcentaje de URKUND. Los archivos llegan junto con Evaluación, que es quien los necesita.
+  \item \textbf{La aplicación web y los avisos por correo.} En esta entrega el cliente es Postman y los avisos se consultan con \texttt{GET /notifications}.
+  \item \textbf{gRPC entre Evaluación y Solicitudes} (ADR-002). La decisión se mantiene, pero falta el servicio que hace la llamada.
+\end{itemize}
