@@ -430,7 +430,7 @@
                 },
                 {
                   "key": "Location",
-                  "value": ""
+                  "value": "/api/v1/asignaciones/21"
                 }
               ],
               "body": "{\n  \"status\": \"success\",\n  \"message\": \"Asignación registrada\",\n  \"timestamp\": \"2027-02-22T15:10:30Z\",\n  \"data\": {\n    \"id\": 21,\n    \"solicitudId\": 12,\n    \"fecha\": \"2027-03-03T14:00:00Z\",\n    \"sala\": \"Laboratorio 3\",\n    \"tutor\": {\n      \"id\": 14,\n      \"nombre\": \"Pablo Cedeño\",\n      \"correo\": \"pablo.cedeno@uteq.edu.ec\"\n    },\n    \"tribunal\": {\n      \"presidente\": {\n        \"id\": 7,\n        \"nombre\": \"Carla Mendoza\",\n        \"correo\": \"carla.mendoza@uteq.edu.ec\"\n      },\n      \"miembros\": [\n        {\n          \"id\": 9,\n          \"nombre\": \"Jorge Salazar\",\n          \"correo\": \"jorge.salazar@uteq.edu.ec\"\n        },\n        {\n          \"id\": 11,\n          \"nombre\": \"Elena Rivas\",\n          \"correo\": \"elena.rivas@uteq.edu.ec\"\n        }\n      ]\n    },\n    \"creadaEn\": \"2027-02-22T15:10:30Z\",\n    \"actualizadaEn\": \"2027-02-22T15:10:30Z\"\n  }\n}"
