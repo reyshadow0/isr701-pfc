@@ -35,3 +35,11 @@ Por mi parte, corregí el formato de la HU-01 y dejé claro que la Ing. Nancy Ro
 ### Domingo 22 de noviembre de 2026
 
 A las 11:00 nos reunimos por Zoom los cuatro integrantes: Dariem Benites, Jilmar Cedeño, Mario Castro y yo, Steven Pozo. En esta reunión grabamos el video final del proyecto y logramos terminarlo.
+
+### Viernes 4 de diciembre de 2026
+
+A las 21:00 nos reunimos para ver qué nos faltaba de la entrega E2 y revisar si habíamos hecho los commits diarios que pide la actividad.
+
+### Sábado 5 de diciembre de 2026
+
+Nos reunimos por Zoom Dariem, Jilmar, Mario y yo. En la reunión compartimos en pantalla el bosquejo de las rutas del API Gateway y vimos cómo se conectan los servicios de usuarios, solicitudes y notificaciones.
