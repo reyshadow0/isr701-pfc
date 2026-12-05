@@ -18,7 +18,7 @@
 \usepackage{xltabular}
 \usepackage{caption}
 \usepackage{csquotes}
-\usepackage[backend=biber,style=ieee]{biblatex}
+\usepackage[backend=bibtex,style=ieee]{biblatex}
 \addbibresource{GA-TL-04.bib}
 \usepackage[hidelinks]{hyperref}
 \usepackage[compact,small]{titlesec}
@@ -112,7 +112,7 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
 
 \begingroup\small
 \begin{xltabular}{\textwidth}{@{}P{4.6cm} Y@{}}
-  \caption{Aportes. La actividad es individual.}\label{tab:aportes}\\
+  \caption{Aportes registrados en esta rama.}\label{tab:aportes}\\
   \toprule
   \textbf{Integrante} & \textbf{Aporte} \\
   \midrule
@@ -124,6 +124,7 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
   \bottomrule
   \endlastfoot
   \estudiante{} & Decidió cambiar de Evaluación y actas a otro servicio, validó el contrato en Swagger Editor, tomó la captura e hizo los commits. El contrato, la colección y este texto los redactó Claude (tabla~\ref{tab:ia}). \\
+  Steven Fernando Pozo Castillo & Solicitó revisar y publicar la corrección de \texttt{Location} en la respuesta \texttt{201} de Postman. La corrección y su verificación se realizaron con asistencia de IA (commit \texttt{937d266}). \\
 \end{xltabular}
 \endgroup
 
@@ -143,7 +144,9 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
   \bottomrule
   \endlastfoot
   Claude Code (Anthropic), modelo Claude Opus~5.5 &
-  Mario propuso el servicio, definió la arquitectura y redactó el contrato, la colección de Postman y este documento, utilizando posteriormente la IA para contrastar y optimizar la estructura. (figura~\ref{fig:validacion}). \\
+  Redacción asistida del contrato, la colección y el documento iniciales. &
+  Validación en Swagger Editor (figura~\ref{fig:validacion}). \\
+  Codex (OpenAI) & Detectó y corrigió la cabecera \texttt{Location} vacía en el ejemplo \texttt{201} de Postman. & Se comparó la ruta con el ejemplo de OpenAPI y con el identificador del recurso en el cuerpo JSON. \\
 \end{xltabular}
 \endgroup
 
