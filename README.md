@@ -231,7 +231,7 @@ El taller individual GA-TL-04 (contrato OpenAPI de Cronograma) tiene su propio d
 
 ```bash
 pdflatex GA-TL-04.tex
-bibtex GA-TL-04
+biber GA-TL-04
 pdflatex GA-TL-04.tex
 pdflatex GA-TL-04.tex
 ```
