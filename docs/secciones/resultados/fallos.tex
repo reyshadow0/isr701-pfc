@@ -1,0 +1,7 @@
+\newcommand{\FilasFallos}{%
+  P-13 & 120 solicitudes seguidas & Unas 19 con 429 & 102 con 200 y 18 con 429 \\
+  P-15 & \texttt{resource-\allowbreak service} caído & 503 en menos de 5 s; los avisos siguen & 503 en 2,01 s; avisos 200 \\
+  P-16 & \texttt{notification-\allowbreak service} caído & Se crea la solicitud (201) y el aviso llega después & 201; el aviso llegó al volver \\
+  P-17 & Base de solicitudes reiniciada & El servicio se recupera solo y los datos siguen & La misma solicitud responde 200 después de 2,2 s \\
+  P-22 & \texttt{auth-\allowbreak service} caído & 503 en menos de 5 s; al volver, el token anterior ya no sirve & 503 en 2,01 s; después, 401 con el token anterior \\
+}

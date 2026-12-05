@@ -1,0 +1,10 @@
+# Solo para medir (caso P-14): publica resource-service y usa un Nginx sin el límite de 100 por minuto.
+# Lo usa pruebas/medir.ps1; no hace falta para levantar el sistema.
+services:
+  gateway:
+    volumes:
+      - ./pruebas/nginx-medicion.conf:/etc/nginx/nginx.conf:ro
+  resource-service:
+    ports:
+      - "127.0.0.1:18002:8002"
+    networks: [publica]

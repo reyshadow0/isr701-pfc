@@ -1,0 +1,84 @@
+\section{CAP, PACELC y riesgos de los servicios}
+\label{sec:cap-servicios}
+
+\subsection{Qué prioriza cada servicio}
+\label{sec:cap-por-servicio}
+
+En la entrega 1 decidimos dato por dato qué importa más (sección~\ref{sec:cap-pacelc}). La tabla~\ref{tab:cap-servicios} lo resume por servicio. Con partición (P), un servicio elige entre responder (A) o no mostrar un dato que puede estar mal (C). Sin partición (E), elige entre rapidez (L) y exactitud (C).
+
+\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}p{4.7cm} >{\raggedright\arraybackslash}p{4.6cm} @{}}
+  \caption{CAP y PACELC por servicio.}
+  \label{tab:cap-servicios} \\
+  \toprule
+  \textbf{Servicio} & \textbf{PACELC} & \textbf{Por qué} & \textbf{Cómo se nota} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Servicio} & \textbf{PACELC} & \textbf{Por qué} & \textbf{Cómo se nota} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  Usuarios (\texttt{auth-\allowbreak service}) & PC/EC & Un rol equivocado daría acceso a notas ajenas & Si no se puede confirmar el token, el gateway no deja pasar la petición (P-22) \\
+  Solicitudes y documentos (\texttt{resource-\allowbreak service}) & PC/EC & El estado y el porcentaje de URKUND deciden si el trámite avanza & Si su base cae, responde 503 y no muestra una copia vieja (P-17) \\
+  Cronograma & PC/EC & Dos predefensas no pueden tener la misma sala y hora & Con una falla no se programa hasta que se recupere. En el diseño \\
+  Evaluación y actas & PC/EC & Una nota vieja puede terminar en un acta firmada & El tribunal califica en papel y registra después. En el diseño \\
+  Notificaciones (\texttt{notification-\allowbreak service}) & PA/EL & Un aviso tarde no daña a nadie & La solicitud se registra aunque este servicio esté caído, y el aviso llega después (P-16) \\
+\end{xltabular}
+
+En esta entrega cada base tiene una sola copia. Todavía no hay réplicas que se puedan contradecir. La partición que sí puede pasar es entre servicios, y es la que prueban P-15, P-16 y P-22. En la entrega 3 las bases tendrán réplicas y habrá que volver a probar las filas PC/EC.
+
+El estado que ve el estudiante en un aviso puede ir unos segundos atrás del que tiene Solicitudes. Si los dos no coinciden, vale el de Solicitudes.
+
+\subsection{Riesgos nuevos}
+\label{sec:riesgos-e2}
+
+Estos riesgos del Sistema de gestión de pre-sustentaciones aparecieron al separar los servicios. Se suman a R01--R05. Los modelos de fallo son los de la Unidad~1.
+
+\subsubsection{R06. \texttt{auth-service} caído bloquea todo el sistema}
+
+\textbf{Modelo de fallo.} Caída.
+
+\textbf{Causa.} El gateway le pregunta por el token en cada petición y hay una sola instancia. Es la misma rama que en la caída de Meta de 2021 (R03): un componente del que dependen los demás~\cite{EngineeringAtMeta2021Outage}.
+
+\textbf{Probabilidad: media. Impacto: alto.} Nadie puede registrar solicitudes ni ver avisos.
+
+\textbf{Mitigación.} Dos réplicas con la misma clave y guardar unos segundos la respuesta del token. Las réplicas atacan la causa; guardar la respuesta solo acorta el corte. Hoy Docker levanta de nuevo el servicio si el proceso termina.
+
+\textbf{Prueba.} P-22.
+
+\subsubsection{R07. Un aviso termina en la cola de fallidos y nadie lo ve}
+
+\textbf{Modelo de fallo.} Omisión.
+
+\textbf{Causa.} La base de Notificaciones está caída más tiempo que los tres intentos, o llega un evento que no se puede leer. El mensaje no se pierde, pero nadie lo procesa solo.
+
+\textbf{Probabilidad: baja. Impacto: medio.} Un estudiante no se entera de una observación y pierde días de trámite.
+
+\textbf{Mitigación.} Revisar la cola \texttt{notificaciones.\allowbreak estado-cambiado.\allowbreak fallidos} y devolver los mensajes. Para la entrega 3, una alerta cuando tenga alguno. El estudiante también puede ver el estado en su solicitud, aunque no le llegue el aviso.
+
+\textbf{Prueba.} Mandar a la cola un mensaje que no se pueda leer y comprobar que pasa a la de fallidos.
+
+\subsubsection{R08. El contrato y el código dejan de coincidir}
+
+\textbf{Modelo de fallo.} Respuesta incorrecta.
+
+\textbf{Causa.} Alguien cambia un campo en \texttt{resource-\allowbreak service} y no cambia \nolinkurl{api/openapi.yaml} ni el esquema del evento. Se parece a la rama de Fastly (R01): un cambio que parece válido activa un error en otra parte~\cite{Rockwell2021FastlyOutage}.
+
+\textbf{Probabilidad: media. Impacto: medio.} La aplicación web o Notificaciones leen mal un dato.
+
+\textbf{Mitigación.} Cambiar el contrato y el código en el mismo PR y correr la colección de Postman antes de fusionar. El evento lleva un número de versión.
+
+\textbf{Prueba.} P-19 y la colección de Postman.
+
+\subsubsection{R09. El límite por IP bloquea a estudiantes que comparten la red}
+
+\textbf{Modelo de fallo.} Omisión: el gateway rechaza peticiones válidas.
+
+\textbf{Causa.} Varios estudiantes salen a internet con la misma IP de la universidad y suman sus peticiones al mismo límite. La medida contra la saturación (R05) es la que causa el problema.
+
+\textbf{Probabilidad: baja.} Son de 10 a 12 estudiantes por periodo. \textbf{Impacto: medio,} sobre todo el último día de entrega.
+
+\textbf{Mitigación.} Contar por usuario cuando la petición trae un token válido, y por IP cuando no.
+
+\textbf{Prueba.} P-13, repetida con dos usuarios desde la misma IP.
