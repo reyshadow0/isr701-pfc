@@ -236,8 +236,8 @@ pdflatex GA-TL-04.tex
 pdflatex GA-TL-04.tex
 ```
 
-Usa también los paquetes `xltabular`, `caption` y `titlesec`. El contrato está en `docs/api/openapi.yaml`, y la
-colección de Postman con su entorno, en `docs/api/cronograma.postman_*.json`.
+El contrato está en `docs/api/openapi.yaml` y la colección de Postman con su entorno está en
+`docs/api/cronograma.postman_*.json`.
 
 ### Dependencias
 

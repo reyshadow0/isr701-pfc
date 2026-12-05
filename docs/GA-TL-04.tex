@@ -15,22 +15,24 @@
 \usepackage[a4paper,hmargin=2cm,vmargin=1.5cm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{xltabular}
-\usepackage{caption}
+\usepackage{array}
+\usepackage{longtable}
 \usepackage{csquotes}
-\usepackage[backend=bibtex,style=ieee]{biblatex}
+\usepackage[backend=biber,style=ieee]{biblatex}
 \addbibresource{GA-TL-04.bib}
 \usepackage[hidelinks]{hyperref}
-\usepackage[compact,small]{titlesec}
 
 \setlength{\parskip}{3pt}
 \setlength{\parindent}{0pt}
-\captionsetup{font=small,skip=3pt}
+\setlength{\abovecaptionskip}{3pt}
 \renewcommand*{\bibfont}{\small}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{0pt}%
+  {-7pt plus -2pt minus -1pt}{3pt}{\normalfont\small\bfseries}}
+\makeatother
 
 % Columnas de ancho fijo, alineadas a la izquierda
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 % Captura de la validación en Swagger Editor
 \newcommand{\captura}{../evidencias/capturas/ga-tl-04-swagger-editor.png}
@@ -74,7 +76,7 @@ El contrato \nolinkurl{docs/api/openapi.yaml} describe el microservicio Cronogra
 El PFC escribe sus requisitos funcionales como historias de usuario (HU). Los cinco endpoints atienden la HU-06 (tabla~\ref{tab:hu}). Todas las rutas empiezan con \texttt{/api/v1}.
 
 \begingroup\small
-\begin{xltabular}{\textwidth}{@{}P{1.3cm} P{6.4cm} Y P{4.8cm}@{}}
+\begin{longtable}{@{}P{1.3cm} P{6.4cm} P{3.1cm} P{4.8cm}@{}}
   \caption{Historia de usuario que atiende cada endpoint.}\label{tab:hu}\\
   \toprule
   \textbf{Método} & \textbf{Ruta} & \textbf{Qué hace} & \textbf{Requisito} \\
@@ -91,7 +93,7 @@ El PFC escribe sus requisitos funcionales como historias de usuario (HU). Los ci
   GET & \texttt{/asignaciones/\{asignacionId\}} & Consulta una & HU-06, registrar asignaciones \\
   PUT & \texttt{/asignaciones/\{asignacionId\}} & Modifica una & HU-06, registrar asignaciones \\
   GET & \texttt{/asignaciones/\{asignacionId\}/cambios} & Lista sus cambios & HU-06, historial de cambios \\
-\end{xltabular}
+\end{longtable}
 \endgroup
 
 \newpage
@@ -102,17 +104,19 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
 \begin{figure}[!ht]
   \centering
   \IfFileExists{\captura}{%
-    \includegraphics[width=\textwidth,height=9.4cm,keepaspectratio]{\captura}}{%
+    \includegraphics[width=\textwidth,height=7.5cm,keepaspectratio]{\captura}}{%
     \fbox{\parbox[c][9cm][c]{0.95\textwidth}{\centering Falta la captura: \nolinkurl{evidencias/capturas/ga-tl-04-swagger-editor.png}}}}
-  \caption{Validación en Swagger Editor, con la fecha y la hora del sistema abajo a la derecha: 4 de diciembre de 2026, 15:43.}
+  \caption[Validación en Swagger Editor]{\small Validación en Swagger Editor, con la fecha y la hora del sistema abajo a la derecha: 4 de diciembre de 2026, 15:43.}
   \label{fig:validacion}
 \end{figure}
+
+La colección incluye comprobaciones para las cinco operaciones de la HU-06. Verifican los códigos HTTP documentados, la estructura JSON de las respuestas, \texttt{data} nulo en los errores, la paginación de los listados y los identificadores de la asignación. Se probaron con los 35 ejemplos guardados usando un simulador local de la API de pruebas de Postman.
 
 \section{Aportes}
 
 \begingroup\small
-\begin{xltabular}{\textwidth}{@{}P{4.6cm} Y@{}}
-  \caption{Aportes registrados en esta rama.}\label{tab:aportes}\\
+\begin{longtable}{@{}P{4.6cm} P{11.8cm}@{}}
+  \caption{Aportes al taller.}\label{tab:aportes}\\
   \toprule
   \textbf{Integrante} & \textbf{Aporte} \\
   \midrule
@@ -124,15 +128,16 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
   \bottomrule
   \endlastfoot
   \estudiante{} & Decidió cambiar de Evaluación y actas a otro servicio, validó el contrato en Swagger Editor, tomó la captura e hizo los commits. El contrato, la colección y este texto los redactó Claude (tabla~\ref{tab:ia}). \\
+  Cedeño Intriago Jilmar Jesús & Preparación de las comprobaciones de calidad de la colección de Cronograma para los cinco endpoints. \\
   Steven Fernando Pozo Castillo & Solicitó revisar y publicar la corrección de \texttt{Location} en la respuesta \texttt{201} de Postman. La corrección y su verificación se realizaron con asistencia de IA (commit \texttt{937d266}). \\
-\end{xltabular}
+\end{longtable}
 \endgroup
 
 \section{Declaración de uso de inteligencia artificial}
 
 \begingroup\small
-\begin{xltabular}{\textwidth}{@{}P{2.6cm} P{5.2cm} Y@{}}
-  \caption{Herramienta de inteligencia artificial usada.}\label{tab:ia}\\
+\begin{longtable}{@{}P{2.6cm} P{5.2cm} P{8.1cm}@{}}
+  \caption{Uso de inteligencia artificial por integrante.}\label{tab:ia}\\
   \toprule
   \textbf{Herramienta} & \textbf{Para qué se usó} & \textbf{Cómo se verificó} \\
   \midrule
@@ -143,11 +148,16 @@ La figura~\ref{fig:validacion} muestra el contrato en Swagger Editor, sin errore
   \endhead
   \bottomrule
   \endlastfoot
-  Claude Code (Anthropic), modelo Claude Opus~5.5 &
+  \textbf{Mario Castro}\par Claude Code (Anthropic), modelo Claude Opus~5.5 &
   Redacción asistida del contrato, la colección y el documento iniciales. &
   Validación en Swagger Editor (figura~\ref{fig:validacion}). \\
-  Codex (OpenAI) & Detectó y corrigió la cabecera \texttt{Location} vacía en el ejemplo \texttt{201} de Postman. & Se comparó la ruta con el ejemplo de OpenAPI y con el identificador del recurso en el cuerpo JSON. \\
-\end{xltabular}
+  \addlinespace
+  \textbf{Jilmar Cedeño}\par ChatGPT (OpenAI) &
+  Usé ChatGPT como apoyo para preparar las comprobaciones de los cinco endpoints en Postman y documentar mi aporte. &
+  Las comprobaciones se ejecutaron localmente con los 35 ejemplos guardados y seis respuestas incorrectas simuladas. \\
+  \addlinespace
+  \textbf{Steven Pozo}\par Codex (OpenAI) & Detectó y corrigió la cabecera \texttt{Location} vacía en el ejemplo \texttt{201} de Postman. & Se comparó la ruta con el ejemplo de OpenAPI y con el identificador del recurso en el cuerpo JSON. \\
+\end{longtable}
 \endgroup
 
 \printbibliography[title={Referencias}]
