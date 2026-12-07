@@ -203,7 +203,7 @@ sube los archivos generados junto con el `.proto`:
 python -m grpc_tools.protoc -I . --python_out=. --grpc_python_out=. src/proto/solicitudes.proto
 ```
 
-[Video de la entrega 1](https://youtu.be/9z9n4sfSKrc)
+Videos: [entrega 1](https://youtu.be/9z9n4sfSKrc) · [entrega 2](https://youtu.be/uqjc1F4y1c8)
 
 ## Compilación del documento
 

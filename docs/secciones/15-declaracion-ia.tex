@@ -78,17 +78,37 @@
   puerto 8080 y del contrato. \\
   \addlinespace
 
-  Mario Castro & Claude (Anthropic) & Claude Opus 5.5 &
-  Usé Claude como apoyo. La elección de gRPC y el alcance del esqueleto ya
-  los habíamos decidido en el equipo (issues \#10 y \#11). Escribí
-  una primera versión del código, basada en la de PE-U1, y borradores del
-  ADR-002, de las secciones 10b, 12 y 13 y del README, y Claude corrigió el formato de las tablas de aportes y de declaración de IA (xltabular), resolvió los conflictos al fusionar las ramas del equipo y compiló el documento varias veces. En esas compilaciones encontró varios errores: la versión de Python estaba mal puesta, había un desborde de medio punto y un proceso se había quedado colgado en el puerto 50051. &
-  Seguí solo el README en un clon limpio, en Windows~11, el 21 de noviembre
-  de 2026, y comprobé los cuatro pasos, incluido el de Solicitudes
-  apagado. Contrasté el ADR-002 con el código de sockets y gRPC de PE-U1 y
-  con las secciones 08 y 09, y dejé pendientes las cifras de latencia hasta
-  tener la corrida oficial. Compilé el documento y revisé las secciones en
-  el PDF. \\
+Mario Castro & Claude (Anthropic) & Claude Opus 5.5 &
+  Usé Claude como apoyo. La elección de gRPC y el alcance del esqueleto
+  los decidimos antes en el equipo (issues \#10 y \#11). Escribí la
+  primera versión del código, basada en la de PE-U1, y los borradores del
+  ADR-002, de las secciones 10b, 12 y 13 y del README. Claude corrigió el
+  formato de las tablas de aportes y de declaración de IA (xltabular),
+  resolvió los conflictos al fusionar las ramas del equipo y compiló el
+  documento varias veces. En esas compilaciones encontró tres errores: la
+  versión de Python mal puesta, un desborde de medio punto y un proceso
+  colgado en el puerto 50051. &
+  Seguí solo el README en un clon limpio, en Windows~11, el 21 de
+  noviembre de 2026, y comprobé los cuatro pasos, incluido el de
+  Solicitudes apagado. Contrasté el ADR-002 con el código de sockets y
+  gRPC de PE-U1 y con las secciones 08 y 09. Dejé pendientes las cifras
+  de latencia hasta tener la corrida oficial. Compilé el documento y
+  revisé las secciones en el PDF. \\
+  \addlinespace
+
+  Mario Castro (entrega 2) & Claude Code (Anthropic) & Claude Opus 5.5 &
+  Usé Claude Code como apoyo. Escribí el código de los tres servicios, la
+  configuración de Nginx y el compose, y los borradores de las
+  secciones~\ref{sec:fundamento-contenedores}, \ref{sec:gateway} y
+  \ref{sec:contenerizacion}, del ADR-005 y del README. Claude revisó y
+  corrigió ese código y esos borradores. También preparó los archivos de
+  cada integrante, revisó cada PR antes de fusionarlo y compiló el
+  informe. &
+  Levanté los ocho contenedores en mi máquina y comprobé que quedaran
+  sanos. Corrí \texttt{replicas.ps1}: las tres réplicas atendieron 16, 19
+  y 25 de 60 peticiones, que son las cifras de la
+  sección~\ref{sec:contenerizacion}. Fusioné cada PR después de la
+  revisión y comprobé que el informe compilara. \\
   \addlinespace
 
 \end{xltabular}
